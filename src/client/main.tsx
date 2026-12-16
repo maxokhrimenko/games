@@ -16,7 +16,6 @@ import { Button, Dialog, Input, Tooltip } from "./ui/index.tsx";
 import { Board, Avatar, Mini, ActionText } from "./board.tsx";
 import { act, send, rename, useTable } from "./store.ts";
 import { Sunset } from "./Sunset.tsx";
-import "./style.css";
 
 function Chat({ v }: { v: View }) {
   const box = useRef<HTMLDivElement>(null);
@@ -109,7 +108,7 @@ function Name({ done }: { done: () => void }) {
     </form>
   );
 }
-function Lobby({ v, seated }: { v: View; seated: boolean }) {
+function Lobby({ v, seated, busy }: { v: View; seated: boolean; busy?: string }) {
   return (
     <div className="lobby panel">
       <h1>Бридж</h1>
@@ -149,14 +148,17 @@ function Lobby({ v, seated }: { v: View; seated: boolean }) {
             <Button
               tone="gold"
               disabled={v.players.length < 2}
+              busy={busy === "start"}
               onClick={() => act("start")}
             >
               {v.players.length < 2 ? "Ждём второго игрока" : "Начать игру"}
             </Button>
-            <Button onClick={() => act("unjoin")}>Встать</Button>
+            <Button busy={busy === "unjoin"} onClick={() => act("unjoin")}>
+              Встать
+            </Button>
           </>
         ) : v.players.length < 4 ? (
-          <Button tone="gold" onClick={() => act("join")}>
+          <Button tone="gold" busy={busy === "join"} onClick={() => act("join")}>
             Сесть за стол
           </Button>
         ) : (
@@ -165,7 +167,9 @@ function Lobby({ v, seated }: { v: View; seated: boolean }) {
         {import.meta.env.DEV && seated && (
           <>
             {v.players.length < 4 && (
-              <Button onClick={() => act("addTest")}>+ Тестовый игрок</Button>
+              <Button busy={busy === "addTest"} onClick={() => act("addTest")}>
+                + Тестовый игрок
+              </Button>
             )}
             {v.players.some((p) => p.id.startsWith("test-")) && (
               <Button onClick={() => act("removeTests")}>
@@ -239,10 +243,12 @@ function Results({
   v,
   seated,
   leave,
+  busy,
 }: {
   v: View;
   seated: boolean;
   leave: () => void;
+  busy?: string;
 }) {
   const over = v.phase === "over",
     r = v.result;
@@ -348,7 +354,7 @@ function Results({
             ))}
           </ol>
           <div className="foot">
-            <Button tone="gold" onClick={() => act("newGame")}>
+            <Button tone="gold" busy={busy === "newGame"} onClick={() => act("newGame")}>
               Новая партия
             </Button>
           </div>
@@ -365,7 +371,7 @@ function Results({
   );
 }
 function App() {
-  const { view: v, connected, name } = useTable();
+  const { view: v, connected, name, busy } = useTable();
   const [modal, open] = useState("");
   const close = () => open("");
   const seated = !!v?.players.some((p) => p.id === v.me && !p.left);
@@ -442,22 +448,33 @@ function App() {
             <Name done={close} />
           </div>
         ) : !v ? (
-          <div className="panel welcome" role="status">
-            <h1>Бридж</h1>
-            <div className="shuffle" aria-hidden>
-              <span className="back" />
-              <span className="back" />
-              <span className="back" />
+          <>
+            <aside className="panel skeleton" aria-hidden>
+              <i className="line short" />
+              <i className="line" />
+              <i className="line" />
+            </aside>
+            <div className="lobby panel skeleton" role="status" aria-label="Подключаемся к столу">
+              <h1>Бридж</h1>
+              <p className="caption">2–4 игрока · проигрыш от 130</p>
+              <div className="places">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i}>
+                    <i className="seat" />
+                    <i className="line short" />
+                  </div>
+                ))}
+              </div>
+              <i className="line button" />
             </div>
-            <p className="caption">Подключаемся к столу…</p>
-          </div>
+          </>
         ) : (
           <>
             <aside className="panel">
               <Chat v={v} />
             </aside>
             {v.phase === "lobby" ? (
-              <Lobby v={v} seated={seated} />
+              <Lobby v={v} seated={seated} busy={busy} />
             ) : playing ? (
               <Board
                 connected={connected}
@@ -466,7 +483,7 @@ function App() {
                 v={v}
               />
             ) : (
-              <Results v={v} seated={seated} leave={() => open("leave")} />
+              <Results v={v} seated={seated} leave={() => open("leave")} busy={busy} />
             )}
           </>
         )}

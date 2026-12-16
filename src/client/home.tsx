@@ -3,7 +3,6 @@ import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import type { Suit } from "../shared/engine.ts";
 import { Pip } from "./Pip.tsx";
 import { Sunset } from "./Sunset.tsx";
-import "./style.css";
 
 function Card({ rank, s }: { rank: string; s: Suit }) {
   const corner = (
