@@ -79,11 +79,10 @@ export function attach(server: Server) {
       if (id.startsWith("test-") && table.seated(id)) online.push(id);
       if (
         !online.includes(id) &&
-        !table.seated(id) &&
         !table.game.players.some((p) => p.id === id)
       ) {
         delete table.names[id];
-        table.offline.delete(id);
+        table.skippable.delete(id);
       }
     }
     for (const [socket, id] of peers)
@@ -106,7 +105,7 @@ export function attach(server: Server) {
           if (me && me !== id) throw Error("Смена игрока недоступна");
           peers.set(client, id);
           table.names[id] = msg.name;
-          table.offline.delete(id);
+          table.skippable.delete(id);
           clearTimeout(skipTimers.get(id));
           skipTimers.delete(id);
         } else {
@@ -133,11 +132,11 @@ export function attach(server: Server) {
       peers.delete(client);
       if (!id || [...peers.values()].includes(id)) return;
       if (table.seated(id)) {
-        table.offline.set(id, Date.now());
         skipTimers.set(
           id,
           setTimeout(() => {
             skipTimers.delete(id);
+            if (table.seated(id)) table.skippable.add(id);
             broadcast();
           }, 60000),
         );

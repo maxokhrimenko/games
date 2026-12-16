@@ -50,7 +50,7 @@ export type Board = {
   bridge: boolean;
   result: Result | null;
   winner: string | null;
-  loser: string | null;
+  losers: string[];
   last: { id: string; text: string } | null;
 };
 export type Game = Board & {
@@ -74,7 +74,7 @@ export function createLobby(): Game {
     bridge: false,
     result: null,
     winner: null,
-    loser: null,
+    losers: [],
     last: null,
     hands: {},
     deck: [],
@@ -262,8 +262,7 @@ function resolve(g: Game, rng: () => number) {
   const count = group.length;
   let to = next(g);
   if (rank(top) === "7" || top === "QS") {
-    const n = top === "QS" ? 5 : count;
-    drawN(g, to, n, rng);
+    const n = drawN(g, to, top === "QS" ? 5 : count, rng);
     g.last = {
       id: to,
       text:
@@ -276,12 +275,12 @@ function resolve(g: Game, rng: () => number) {
             : " (семёрки)"),
     };
   } else if (rank(top) === "8") {
-    const recipients = mode === "split" ? count : 1;
+    const recipients = mode === "split" && count < active(g).length ? count : 1;
     const n = (2 * count) / recipients;
     for (let i = 1; i <= recipients; i++) {
       const target = next(g, i);
-      drawN(g, target, n, rng);
-      g.last = { id: target, text: "берёт " + n + " и пропускает ход" };
+      const got = drawN(g, target, n, rng);
+      g.last = { id: target, text: "берёт " + got + " и пропускает ход" };
     }
     to = next(g, recipients + 1);
   } else if (rank(top) === "A") {
@@ -349,18 +348,19 @@ function endRound(g: Game, winner: string, kind: Result["kind"]) {
     text: kind === "out" ? "вышел — раунд окончен" : "закрыл раунд «Бриджем»",
   };
   g.phase = "roundEnd";
-  if (rows.some((row) => row.score > 125)) finish(g);
+  if (rows.some((row) => row.score >= 130)) finish(g);
 }
 function finish(g: Game) {
   const sorted = active(g).sort((a, b) => a.score - b.score);
-  g.winner = sorted[0]?.id ?? null;
-  g.loser = sorted.length > 1 ? sorted.at(-1)!.id : null;
+  g.losers = sorted.filter((p) => p.score >= 130).map((p) => p.id);
+  g.winner = sorted[0].score < 130 ? sorted[0].id : null;
   g.phase = "over";
   g.choice = null;
   g.bridge = false;
   g.turn = null;
 }
 export function leave(g: Game, id: string, rng = Math.random) {
+  if (g.phase === "over") return;
   if (g.phase === "lobby") return unjoin(g, id);
   const p = active(g).find((p) => p.id === id);
   if (!p) return;
@@ -370,6 +370,8 @@ export function leave(g: Game, id: string, rng = Math.random) {
   g.hands[id] = [];
   if (active(g).length < 2) finish(g);
   else if (g.turn === id) advance(g, next(g));
+  else if (g.choice === "eight" && g.pending!.group.length >= active(g).length)
+    afterChoice(g, rng);
 }
 export function skipTurn(g: Game, rng = Math.random) {
   if (g.phase !== "playing" || !g.turn) throw Error("Нечего пропускать");

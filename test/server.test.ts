@@ -72,30 +72,57 @@ it("два соединения видят одну раздачу, играют
     expect(performance.now() - then).toBeLessThan(500);
     expect(a.view.suit).toBe("D");
     expect(b.view.turn).toBe(a.view.me);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     a.socket.close();
     await once(b.socket, "message");
     expect(b.view.canSkip).toBe(false);
-    b.send({ t: "act", a: "skip" });
+    b.send({ t: "act", a: "skip", turn: a.view.me });
     await once(b.socket, "message");
     expect(b.view.t).toBe("error");
+    vi.advanceTimersByTime(59999);
+    b.send({ t: "act", a: "skip", turn: a.view.me });
+    await once(b.socket, "message");
+    expect(b.view.t).toBe("error");
+    vi.advanceTimersByTime(1);
+    await once(b.socket, "message");
+    expect(b.view.canSkip).toBe(true);
+    vi.useRealTimers();
     const back = await connect("Луна", a.pid);
+    expect(back.view.canSkip).toBe(false);
     expect(back.view.hand).toEqual(a.view.hand);
     expect(back.view.turn).toBe(back.view.me);
   } finally {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     for (const socket of sockets) socket.terminate();
     server.close();
   }
 });
-it("пропуск разрешён только через минуту отсутствия текущего игрока", () => {
+
+it("одновременный пропуск не затрагивает следующего отсутствующего", () => {
   const t = new Table();
-  for (const id of ["a", "b"]) t.act(id, { t: "act", a: "join" });
+  for (const id of ["a", "b", "c"]) t.act(id, { t: "act", a: "join" });
   t.act("a", { t: "act", a: "start" });
-  const id = t.game.turn!;
-  const other = id === "a" ? "b" : "a";
-  t.offline.set(id, Date.now() - 59000);
-  expect(() => t.act(other, { t: "act", a: "skip" })).toThrow();
-  t.offline.set(id, Date.now() - 60000);
-  t.act(other, { t: "act", a: "skip" });
-  expect(t.game.turn).toBe(other);
+  Object.assign(t.game, { turn: "a", opening: null });
+  for (const id of ["a", "b"]) t.skippable.add(id);
+  const skip = { t: "act", a: "skip", turn: "a" } as const;
+  t.act("c", skip);
+  expect(() => t.act("c", skip)).toThrow();
+  expect(t.game.turn).toBe("b");
+});
+it("тестовые игроки доступны только в dev и не занимают стол без человека", () => {
+  const t = new Table();
+  t.act("a", { t: "act", a: "join" });
+  try {
+    vi.stubEnv("BRIDGE_DEV", "0");
+    expect(() => t.act("a", { t: "act", a: "addTest" })).toThrow();
+    vi.stubEnv("BRIDGE_DEV", "1");
+    t.act("a", { t: "act", a: "addTest" });
+    t.act("a", { t: "act", a: "start" });
+    t.act("a", { t: "act", a: "leave" });
+    expect(t.game.phase).toBe("lobby");
+    expect(t.game.players).toEqual([]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

@@ -133,10 +133,10 @@ it("последняя семёрка даёт взятку до подсчёт�
   ).toBe(115);
   const g = table(["7H"]);
   g.players[1].score = 100;
-  g.players[2].score = 116;
+  g.players[2].score = 120;
   E.play(g, "a", ["7H"]);
   expect(g.result!.rows[1]).toMatchObject({ delta: 25, score: 0 });
-  expect(g.loser).toBe("c");
+  expect(g.losers).toEqual(["c"]);
   expect(g.phase).toBe("over");
 });
 it("переворот сохраняет верхнюю, использует rng и даёт +20", () => {
@@ -159,4 +159,52 @@ it("вышедшие пропускаются и не возвращаются �
   E.leave(g, "d");
   expect(g.winner).toBe("c");
   expect(E.newGame(g).players.map((p) => p.id)).toEqual(["c"]);
+});
+it.each([
+  [115, 0, "roundEnd"],
+  [120, 130, "over"],
+  [120, 135, "over"],
+] as const)("граница счёта %i → %i", (initial, total, phase) => {
+  const g = table(["9C"]);
+  g.players[1].score = initial;
+  if (total === 135) g.hands.b = ["AC"];
+  E.play(g, "a", ["9C"]);
+  expect(g.phase).toBe(phase);
+  expect(g.players[1].score).toBe(total);
+});
+it("одновременный выход не меняет победителя и оставляет возможность начать заново", () => {
+  const g = table(["9C"]);
+  for (const id of ["c", "d", "a", "b"]) E.leave(g, id);
+  expect(g.winner).toBe("b");
+  expect(E.newGame(g).players).toHaveLength(1);
+});
+it.each([true, false])(
+  "уход получателя восьмёрок не возвращает их сыгравшему, решение принято %s",
+  (decided) => {
+    const g = table(["8S", "8H"], "8C");
+    E.leave(g, "d");
+    g.pile.unshift("8D");
+    E.play(g, "a", ["8S", "8H"]);
+    if (decided) E.chooseEight(g, "a", "split");
+    E.leave(g, "c");
+    E.bridgeDecision(g, "a", false);
+    expect(g.hands.b).toHaveLength(5);
+    expect(g.result?.winner).toBe("a");
+  },
+);
+it("все достигшие 130 проигрывают одновременно", () => {
+  const g = table(["9C"]);
+  g.players.forEach((p) => (p.score = 120));
+  g.hands.a.push("KH");
+  g.pile = ["9H", "9S", "9D"];
+  E.play(g, "a", ["9C"]);
+  E.bridgeDecision(g, "a", true);
+  expect(g.losers).toEqual(["a", "b", "c", "d"]);
+  expect(g.winner).toBeNull();
+});
+it("при короткой колоде сообщается фактическая взятка", () => {
+  const g = table(["QS", "7S"], "9S");
+  g.deck = [];
+  E.play(g, "a", ["QS"]);
+  expect(g.last?.text).toBe("берёт 1 (дама ♠)");
 });

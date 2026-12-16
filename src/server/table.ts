@@ -4,8 +4,13 @@ export class Table {
   game = E.createLobby();
   chat: View["chat"] = [];
   names: View["names"] = {};
-  offline = new Map<string, number>();
+  skippable = new Set<string>();
   nextAt = 0;
+  reset() {
+    this.game = E.createLobby();
+    this.chat = [];
+    this.skippable.clear();
+  }
   seated(id: string) {
     return this.game.players.some((p) => p.id === id && !p.left);
   }
@@ -14,8 +19,7 @@ export class Table {
     return turn?.startsWith("test-") && this.seated(id) ? turn : id;
   }
   get canSkip() {
-    const since = this.offline.get(this.game.turn!);
-    return since !== undefined && Date.now() - since >= 60000;
+    return this.game.turn !== null && this.skippable.has(this.game.turn);
   }
   view(me: string, online: string[]): View {
     const { deck, hands, pending, ...board } = this.game;
@@ -62,9 +66,16 @@ export class Table {
       case "bridge":
         return E.bridgeDecision(g, id, msg.call);
       case "leave":
-        return E.leave(g, me);
+        E.leave(g, me);
+        if (g.players.every((p) => p.left || p.id.startsWith("test-")))
+          this.reset();
+        return;
       case "skip":
-        if (!this.canSkip) throw Error("Пока нельзя пропустить ход");
+        if (
+          !this.canSkip ||
+          (msg.turn !== undefined && this.game.turn !== msg.turn)
+        )
+          throw Error("Пока нельзя пропустить ход");
         return E.skipTurn(g);
       case "newGame":
         if (g.phase !== "over") throw Error("Партия ещё идёт");
@@ -72,9 +83,7 @@ export class Table {
         this.chat = [];
         return;
       case "reset":
-        this.game = E.createLobby();
-        this.chat = [];
-        this.offline.clear();
+        this.reset();
         return;
       case "addTest":
       case "removeTests": {
