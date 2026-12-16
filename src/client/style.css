@@ -600,7 +600,7 @@ small {
     transform: rotate(-720deg) scale(0.2);
   }
 }
-/* Quick replies: two rows of reactions, or the phrase panel the «Фразы» button swaps in. */
+/* Quick replies: two rows of reactions, or the phrase panel its button swaps in. */
 .reacts {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
