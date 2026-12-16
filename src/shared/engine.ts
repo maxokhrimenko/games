@@ -363,6 +363,18 @@ function finish(g: Game) {
   g.bridge = false;
   g.turn = null;
 }
+// Finish all departures together so an unresolved pack cannot apply between them.
+export function finishAlone(g: Game, id: string) {
+  for (const p of active(g)) {
+    if (p.id === id) continue;
+    p.left = true;
+    g.deck.push(...g.hands[p.id]);
+    g.hands[p.id] = [];
+  }
+  g.pending = null;
+  g.last = { id, text: "завершил партию" };
+  finish(g);
+}
 export function leave(g: Game, id: string, rng = Math.random) {
   if (g.phase === "over") return;
   if (g.phase === "lobby") return unjoin(g, id);
@@ -377,19 +389,8 @@ export function leave(g: Game, id: string, rng = Math.random) {
   else if (g.choice === "eight" && g.pending!.group.length >= active(g).length)
     afterChoice(g, rng);
 }
-export function skipTurn(g: Game, rng = Math.random) {
-  if (g.phase !== "playing" || !g.turn) throw Error("Нечего пропускать");
-  const id = g.turn;
-  if (g.opening) g.pending = { group: [g.opening] };
-  g.bridge = false;
-  g.choice = null;
-  if (g.pending) resolve(g, rng);
-  if (g.phase !== "playing") return;
-  if (g.turn === id) advance(g, next(g));
-  g.last = { id, text: "ход пропущен (не в сети)" };
-}
-export function newGame(g: Game) {
+export function newGame(g: Game, offline: ReadonlySet<string> = new Set()) {
   const fresh = createLobby();
-  for (const p of active(g)) join(fresh, p.id);
+  for (const p of active(g)) if (!offline.has(p.id)) join(fresh, p.id);
   return fresh;
 }

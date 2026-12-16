@@ -19,6 +19,7 @@ export const incoming = z.union([
           "draw",
           "pass",
           "leave",
+          "finish",
           "newGame",
           "reset",
           "addTest",
@@ -29,7 +30,6 @@ export const incoming = z.union([
         a: z.literal("play"),
         cards: z.array(z.enum(cards)).min(1).max(4),
       }),
-      z.object({ a: z.literal("skip"), turn: z.string().optional() }),
       z.object({ a: z.literal("suit"), s: z.enum(suits) }),
       z.object({ a: z.literal("eight"), mode: z.enum(["one", "split"]) }),
       z.object({ a: z.literal("bridge"), call: z.boolean() }),
@@ -48,7 +48,7 @@ export type View = Board & {
   online: string[];
   names: Record<string, string>;
   chat: { id: string; name: string; text: string }[];
-  canSkip: boolean;
+  disconnectIn: Record<string, number>;
   nextIn: number;
   eights: number;
   // The last action this connection sent that the server has applied.

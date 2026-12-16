@@ -269,12 +269,26 @@ export function Mini({ c }: { c: string }) {
     </span>
   );
 }
+function Offline({ remaining }: { remaining: number }) {
+  const [seconds, setSeconds] = useState(Math.ceil(remaining / 1000));
+  useEffect(() => {
+    const end = Date.now() + remaining;
+    const tick = () => setSeconds(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 250);
+    return () => clearInterval(timer);
+  }, [remaining]);
+  return <> · не в сети · {seconds} с</>;
+}
+
 export function Board({
   v,
   connected,
+  finish,
 }: {
   v: View;
   connected: boolean;
+  finish: () => void;
 }) {
   useFlights(v);
   const { rail, hidden, edges, scroll } = useRail(v.hand.length);
@@ -334,6 +348,9 @@ export function Board({
     ...v.players.slice(0, Math.max(index, 0)),
   ].filter((p) => !p.left);
   const top = v.pile.at(-1)!;
+  const finishButton = me && others.every(p => !v.online.includes(p.id)) && (
+    <Button disabled={!connected} onClick={finish}>Завершить партию</Button>
+  );
   return (
     <>
       <div className="opponents">
@@ -347,7 +364,7 @@ export function Board({
                   <b>{v.names[id]}</b>
                   <small>
                     {count} {plural(count, "карта", "карты", "карт")} · {score}{" "}
-                    оч.{!v.online.includes(id) && " · не в сети"}
+                    оч.{!v.online.includes(id) && <Offline remaining={v.disconnectIn[id]} />}
                   </small>
                 </div>
               </div>
@@ -403,11 +420,7 @@ export function Board({
             Играть дальше
           </Button>
         )}
-        {v.canSkip && me && (
-          <Button onClick={() => send({ t: "act", a: "skip", turn: v.turn! })}>
-            Пропустить ход
-          </Button>
-        )}
+        {!(mine && v.choice) && finishButton}
         {group && group.length > 1 && (
           <small>
             Порядок: {group.map(cardName).join(" → ")} · сверху{" "}
@@ -560,6 +573,7 @@ export function Board({
               </button>
             ))}
           </div>
+          {finishButton && <div className="foot">{finishButton}</div>}
         </Dialog>
       )}
       {mine && v.choice === "eight" && (
@@ -589,6 +603,7 @@ export function Board({
               </span>
             </Button>
           </div>
+          {finishButton && <div className="foot">{finishButton}</div>}
         </Dialog>
       )}
     </>

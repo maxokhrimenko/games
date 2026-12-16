@@ -346,13 +346,11 @@ function Results({
               </li>
             ))}
           </ol>
-          {seated && (
-            <div className="foot">
-              <Button tone="gold" onClick={() => act("newGame")}>
-                Новая партия
-              </Button>
-            </div>
-          )}
+          <div className="foot">
+            <Button tone="gold" onClick={() => act("newGame")}>
+              Новая партия
+            </Button>
+          </div>
         </>
       ) : (
         <div className="foot">
@@ -371,7 +369,7 @@ function App() {
   const close = () => open("");
   const seated = !!v?.players.some((p) => p.id === v.me && !p.left);
   const playing = v?.phase === "playing";
-  const confirm = modal === "reset" || modal === "leave";
+  const confirm = modal === "reset" || modal === "leave" || modal === "finish" ? modal : null;
   useEffect(() => {
     if (v?.phase === "lobby" || v?.phase === "over") open("");
   }, [v?.phase]);
@@ -460,6 +458,7 @@ function App() {
             ) : playing ? (
               <Board
                 connected={connected}
+                finish={() => open("finish")}
                 key={v.round + "-" + v.actor}
                 v={v}
               />
@@ -486,12 +485,13 @@ function App() {
       )}
       {confirm && (
         <Dialog
-          title={modal === "reset" ? "Сбросить стол?" : "Выйти из партии?"}
+          title={modal === "reset" ? "Сбросить стол?" : modal === "finish" ? "Завершить партию?" : "Выйти из партии?"}
           close={close}
         >
           <p>
             {modal === "reset"
               ? "Партия и чат исчезнут для всех."
+              : modal === "finish" ? "Все соперники не в сети. Завершить партию, не дожидаясь их возвращения?"
               : "Вернуться можно будет только в следующей партии."}
           </p>
           <div className="foot">
@@ -499,7 +499,7 @@ function App() {
             <Button
               tone="pink"
               onClick={() => {
-                act(modal === "reset" ? "reset" : "leave");
+                act(confirm);
                 close();
               }}
             >
