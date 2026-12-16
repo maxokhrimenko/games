@@ -151,6 +151,8 @@ function deal(g: Game, rng: () => number) {
     id: starter,
     text: "начинает раунд " + g.round + ": на столе " + cardName(first),
   };
+  if (g.opening && !g.hands[starter].some((c) => orderGroup(g, [c])))
+    pass(g, starter, rng);
 }
 export function matches(g: Board, c: string) {
   return (

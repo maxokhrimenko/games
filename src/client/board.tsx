@@ -232,6 +232,14 @@ function useFlights(v: View) {
         }
       }
       if (reduced) return;
+      // Reveal the previous player's updated fan as a whole after their decision.
+      if (!own && previousView.current?.turn === seat.dataset.seat && added.length) {
+        seat.querySelector(".backs")?.animate(
+          [{ translate: "0 -5px" }, { translate: "0 0" }],
+          { duration: 160, easing: "ease-out" },
+        );
+        return;
+      }
       added.forEach((card, i) => {
         const rect = card.getBoundingClientRect();
         const back = document.createElement("span");
@@ -241,7 +249,7 @@ function useFlights(v: View) {
         back.style.left = rect.left + rect.width / 2 + "px";
         back.style.top = rect.top + rect.height / 2 + "px";
         document.body.append(back);
-        const delay = i * 45;
+        const delay = own && previous.size ? 0 : i * 45;
         const travel = 180;
         const duration = travel + (own ? 70 : 0);
         const angle = getComputedStyle(card).rotate;
@@ -351,12 +359,11 @@ export function Board({
   const sel = picked.filter((c) => v.hand.includes(c));
   if (sel.length !== picked.length) setPicked(sel);
   const group = orderGroup(v, sel);
-  const play = connected && canAct(v, v.actor);
   const unseen = v.hand.includes("?");
+  const play = connected && !unseen && canAct(v, v.actor);
   // Nothing to play and drawing is allowed: the draw is forced, so take it for the player.
   const auto =
     play &&
-    !unseen &&
     !v.opening &&
     !(v.cover ? v.stuck : v.drawn) &&
     !v.hand.some((c) => matches(v, c));

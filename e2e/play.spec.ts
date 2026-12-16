@@ -27,7 +27,7 @@ async function join(name: string) {
   page.setDefaultTimeout(4000);
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("websocket", (socket) => {
-    if (!socket.url().endsWith("/ws")) return;
+    if (!socket.url().endsWith("/bridge/ws")) return;
     socket.on("framereceived", ({ payload }) => {
       const v = JSON.parse(String(payload));
       if (v.t === "error") errors.push(v.msg);
@@ -38,14 +38,14 @@ async function join(name: string) {
     window.WebSocket = class extends WebSocket {
       constructor(url: string | URL, protocols?: string | string[]) {
         super(url, protocols);
-        if (this.url.endsWith("/ws"))
+        if (this.url.endsWith("/bridge/ws"))
           window.addEventListener("disconnect-test", () => this.close(), {
             once: true,
           });
       }
     };
   });
-  await page.goto(url);
+  await page.goto(url + "/bridge");
   await page.getByLabel("Твоё имя").fill(name);
   await page.getByText("Войти", { exact: true }).click();
   await page.getByText("Сесть за стол").click();
@@ -89,24 +89,25 @@ try {
   let jacks = 0,
     rounds = 0,
     moves = 0;
-  const starter = players.find((p) => p.view.turn === p.view.me)!;
-  await photos(starter.page);
-  const selected = starter.page.locator(".fan button").last();
+  await photos(players.find((p) => p.view.turn === p.view.me)!.page);
+  // An opening jack may already be asking the active player to choose a suit.
+  const reconnecting = players.find((p) => p.view.turn !== p.view.me)!;
+  const selected = reconnecting.page.locator(".fan button").last();
   await selected.click();
-  const before = starter.view;
+  const before = reconnecting.view;
   const reconnect = performance.now();
-  await starter.page.evaluate(() =>
+  await reconnecting.page.evaluate(() =>
     window.dispatchEvent(new Event("disconnect-test")),
   );
   await until(
     () =>
-      starter.view !== before &&
+      reconnecting.view !== before &&
       players.every((p) => p.view.online.length === 2),
   );
-  assert.deepEqual(starter.view.hand, before.hand);
+  assert.deepEqual(reconnecting.view.hand, before.hand);
   assert.equal(await selected.getAttribute("aria-pressed"), "true");
   console.log("Reconnect ms", performance.now() - reconnect);
-  for (const card of await starter.page
+  for (const card of await reconnecting.page
     .locator('.fan [aria-pressed="true"]')
     .all())
     await card.click();
@@ -140,7 +141,8 @@ try {
       );
       continue;
     }
-    const { page, view: v } = players.find((p) => p.view.me === game.turn)!;
+    const current = players.find((p) => p.view.me === game.turn)!;
+    const { page, view: v } = current;
     if (v.choice === "jack") {
       const wanted = suit(v.hand[0]);
       await action(
@@ -167,9 +169,12 @@ try {
         await action(page, /положить/i);
       } else if (v.opening || v.drawn || v.stuck) await action(page, /^пас$/i);
       else {
-        // Nothing to play: the client draws by itself.
-        const previous = players.map((p) => p.view);
-        await until(() => players.every((p, i) => p.view !== previous[i]));
+        // Only the drawing player receives a private hand update.
+        await until(
+          () =>
+            current.view !== v &&
+            players.every((p) => p.view.turn === current.view.turn),
+        );
       }
     }
   }
