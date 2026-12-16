@@ -7,7 +7,6 @@ const uuid = () =>
   "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
     (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16),
   );
-const loaded = performance.now();
 const pid = localStorage.pid ?? (localStorage.pid = uuid());
 let heard = Date.now();
 // server = the server's own view; view = that view with our not yet confirmed actions applied.
@@ -60,8 +59,10 @@ function connect() {
       update({ view: state.server, busy: undefined });
       return toast.error(msg.msg);
     }
-    // The skeleton has been on screen: the table takes its place without a second entrance.
-    if (!state.server && performance.now() - loaded > 300) document.documentElement.classList.remove("intro");
+    // The skeleton is already on screen: the table takes its place without a second entrance.
+    const skeleton = document.querySelector("main > .skeleton");
+    if (!state.server && skeleton && getComputedStyle(skeleton).opacity !== "0")
+      document.documentElement.classList.remove("intro");
     delay = 500;
     unconfirmed = unconfirmed.filter((a) => a.seq! > msg.ack);
     update({ view: replay(msg), server: msg, connected: true, busy: undefined });

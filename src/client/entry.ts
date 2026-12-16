@@ -3,7 +3,8 @@
 import "./style.css";
 
 document.documentElement.classList.add("intro");
-setTimeout(() => document.documentElement.classList.remove("intro"), 1200);
+// Long enough for a slow first load to finish its entrance; swaps after that do not replay it.
+setTimeout(() => document.documentElement.classList.remove("intro"), 2500);
 
 const page = location.pathname.replace(/\/+$/, "") || "/";
 if (page === "/bridge") {
