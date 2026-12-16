@@ -90,6 +90,37 @@ it("два туза пропускают двух соперников", () => {
   E.play(g, "a", ["AH", "AS"]);
   expect(g.turn).toBe("d");
 });
+it.each([
+  [2, ["a", "b"], "a"],
+  [3, ["a", "b", "c"], "c"],
+  [4, ["a", "b", "c"], "a"],
+  [3, ["a", "b", "c", "d"], "a"],
+] as const)(
+  "%i туза при игроках %j: сыгравший не считается, ход у %s",
+  (aces, seats, turn) => {
+    const cards = ["AH", "AS", "AD", "AC"].slice(0, aces);
+    const g = table([...cards, "9C"]);
+    for (const id of ["b", "c", "d"])
+      if (!(seats as readonly string[]).includes(id)) E.leave(g, id);
+    E.play(g, "a", cards);
+    expect(g.turn).toBe(turn);
+  },
+);
+it("ничья, когда у нескольких одинаковый минимум", () => {
+  const g = table(["9C"]);
+  g.players.forEach((p, i) => (p.score = [10, 0, 60, 120][i]));
+  g.hands.d.push("KH");
+  E.play(g, "a", ["9C"]);
+  expect(g.phase).toBe("over");
+  expect(g.winners).toEqual(["a", "b"]);
+});
+it("Бридж валетами не даёт минуса", () => {
+  const g = table(["JC"]);
+  g.pile = ["JH", "JS", "JD"];
+  E.play(g, "a", ["JC"]);
+  E.bridgeDecision(g, "a", true);
+  expect(g.result?.rows.find((r) => r.id === "a")?.delta).toBe(0);
+});
 it("валет на любую, после заказа действует новая масть", () => {
   const g = table(["JS", "9C"]);
   E.play(g, "a", ["JS"]);
@@ -157,7 +188,7 @@ it("вышедшие пропускаются и не возвращаются �
   expect(g.turn).toBe("c");
   E.leave(g, "b");
   E.leave(g, "d");
-  expect(g.winner).toBe("c");
+  expect(g.winners).toEqual(["c"]);
   expect(E.newGame(g).players.map((p) => p.id)).toEqual(["c"]);
 });
 it.each([
@@ -175,7 +206,7 @@ it.each([
 it("одновременный выход не меняет победителя и оставляет возможность начать заново", () => {
   const g = table(["9C"]);
   for (const id of ["c", "d", "a", "b"]) E.leave(g, id);
-  expect(g.winner).toBe("b");
+  expect(g.winners).toEqual(["b"]);
   expect(E.newGame(g).players).toHaveLength(1);
 });
 it.each([true, false])(
@@ -200,7 +231,7 @@ it("все достигшие 130 проигрывают одновременн�
   E.play(g, "a", ["9C"]);
   E.bridgeDecision(g, "a", true);
   expect(g.losers).toEqual(["a", "b", "c", "d"]);
-  expect(g.winner).toBeNull();
+  expect(g.winners).toEqual([]);
 });
 it("при короткой колоде сообщается фактическая взятка", () => {
   const g = table(["QS", "7S"], "9S");

@@ -49,7 +49,7 @@ export type Board = {
   choice: "jack" | "eight" | null;
   bridge: boolean;
   result: Result | null;
-  winner: string | null;
+  winners: string[];
   losers: string[];
   last: { id: string; text: string } | null;
 };
@@ -73,7 +73,7 @@ export function createLobby(): Game {
     choice: null,
     bridge: false,
     result: null,
-    winner: null,
+    winners: [],
     losers: [],
     last: null,
     hands: {},
@@ -284,9 +284,11 @@ function resolve(g: Game, rng: () => number) {
     }
     to = next(g, recipients + 1);
   } else if (rank(top) === "A") {
-    const skips = Math.min(count, active(g).length - 1);
-    g.last = { id: next(g, skips), text: "пропускает ход" };
-    to = next(g, skips + 1);
+    // Each ace skips the next opponent; the one who played the aces is passed over, not skipped.
+    let step = 0;
+    for (let skips = 0; skips < count; ) if (next(g, ++step) !== id) skips++;
+    g.last = { id: next(g, step), text: "пропускает ход" };
+    to = next(g, step + 1);
   }
   if (!g.hands[id].length) endRound(g, id, "out");
   else advance(g, to);
@@ -353,7 +355,9 @@ function endRound(g: Game, winner: string, kind: Result["kind"]) {
 function finish(g: Game) {
   const sorted = active(g).sort((a, b) => a.score - b.score);
   g.losers = sorted.filter((p) => p.score >= 130).map((p) => p.id);
-  g.winner = sorted[0].score < 130 ? sorted[0].id : null;
+  g.winners = sorted
+    .filter((p) => p.score === sorted[0].score && p.score < 130)
+    .map((p) => p.id);
   g.phase = "over";
   g.choice = null;
   g.bridge = false;
