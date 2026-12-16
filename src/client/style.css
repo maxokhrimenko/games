@@ -2145,10 +2145,11 @@ main.dom {
 .intro .dfelt {
   animation: rise 0.45s 0.1s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
+/* No rotate here: a tile never turns once down, and a turn animated by numbers spins the long way. */
 .laid,
 .slot {
   position: absolute;
-  transition-property: left, top, rotate, --u;
+  transition-property: left, top, --u;
   transition-duration: 0.45s;
   transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
