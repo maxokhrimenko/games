@@ -13,6 +13,7 @@ import {
 import type { View } from "../shared/protocol.ts";
 import { Button, Dialog } from "./ui/index.tsx";
 import { act, send } from "./store.ts";
+import { Pip } from "./Pip.tsx";
 const names = { H: "Червы", D: "Бубны", C: "Трефы", S: "Пики" };
 export function plural(n: number, one: string, few: string, many: string) {
   const num = Math.abs(n) % 100;
@@ -40,20 +41,24 @@ export function Avatar({ id, name }: { id: string; name: string }) {
   );
 }
 function Card({ c }: { c: string }) {
-  const mark = symbols[suit(c)];
+  const s = suit(c);
   const corner = (
-    <span>
-      {face(c)}
-      <small>{mark}</small>
+    <span className="idx">
+      <b>{face(c)}</b>
+      <Pip s={s} />
     </span>
   );
   return (
     <span
-      className={"card " + ("HD".includes(suit(c)) ? "red" : "")}
+      className={
+        "card" +
+        ("HD".includes(s) ? " red" : "") +
+        ("JQK".includes(rank(c)) ? " court" : rank(c) === "A" ? " ace" : "")
+      }
       aria-label={cardName(c)}
     >
       {corner}
-      <strong>{mark}</strong>
+      <Pip s={s} className="mid" />
       {corner}
     </span>
   );
@@ -157,14 +162,31 @@ function useFlights(v: View) {
     }
   }, [v]);
 }
-export function Board({ v, connected }: { v: View; connected: boolean }) {
+export function Mini({ c }: { c: string }) {
+  return (
+    <span className={"mini " + ("HD".includes(suit(c)) ? "red" : "")}>
+      <b>{face(c)}</b>
+      <Pip s={suit(c)} />
+    </span>
+  );
+}
+export function Board({
+  v,
+  connected,
+  busy,
+}: {
+  v: View;
+  connected: boolean;
+  busy: boolean;
+}) {
   useFlights(v);
   const [picked, setPicked] = useState<string[]>([]);
   const me = v.players.find((p) => p.id === v.actor && !p.left);
   const sel = picked.filter((c) => v.hand.includes(c));
   if (sel.length !== picked.length) setPicked(sel);
   const group = orderGroup(v, sel);
-  const play = connected && canAct(v, v.actor);
+  const live = connected && canAct(v, v.actor);
+  const play = live && !busy;
   const mine = v.actor === v.turn;
   const bridge = mine && v.bridge;
   const seats = v.players.filter((p) => !p.left).map((p) => p.id);
@@ -254,12 +276,16 @@ export function Board({ v, connected }: { v: View; connected: boolean }) {
           ))}
         </div>
         {rank(top) === "J" && !v.opening && !v.choice && (
-          <span className="order" aria-label={"Заказано " + names[v.suit]}>
-            {symbols[v.suit]}
+          <span
+            key={v.suit + v.pile.length}
+            className={"order" + ("HD".includes(v.suit) ? " red" : "")}
+            aria-label={"Заказано " + names[v.suit]}
+          >
+            <Pip s={v.suit} />
           </span>
         )}
       </div>
-      <div className="status" role="status">
+      <div className={"status" + (mine ? " mine" : "")} role="status">
         {statusText(v)}
         {bridge && (
           <Button onClick={() => send({ t: "act", a: "bridge", call: false })}>
@@ -310,6 +336,7 @@ export function Board({ v, connected }: { v: View; connected: boolean }) {
             </Button>
             <Button
               tone="pink"
+              className={bridge ? "pulse" : ""}
               disabled={!connected || !bridge}
               onClick={() => send({ t: "act", a: "bridge", call: true })}
             >
@@ -332,7 +359,7 @@ export function Board({ v, connected }: { v: View; connected: boolean }) {
                     aria-label={cardName(c)}
                     aria-pressed={selected}
                     onClick={() => toggle(c)}
-                    className={play && !ok ? "dim" : ""}
+                    className={live && !ok ? "dim" : ""}
                     style={
                       {
                         "--angle": off * Math.min(5, 34 / hand.length) + "deg",
@@ -352,8 +379,10 @@ export function Board({ v, connected }: { v: View; connected: boolean }) {
           </div>
           <div className={"seat self " + (mine ? "active" : "")}>
             <Avatar id={me.id} name={v.names[me.id]} />
-            <b>{v.names[me.id]}</b> · {me.score}{" "}
-            {plural(me.score, "очко", "очка", "очков")}
+            <span>
+              <b>{v.names[me.id]}</b> · {me.score}{" "}
+              {plural(me.score, "очко", "очка", "очков")}
+            </span>
           </div>
         </>
       ) : (
@@ -361,40 +390,49 @@ export function Board({ v, connected }: { v: View; connected: boolean }) {
       )}
       {mine && v.choice === "jack" && (
         <Dialog title="Заказываешь масть">
-          <p>Следующий должен положить эту масть или валета.</p>
-          <div className="flex justify-evenly">
+          <p>Следующий кладёт эту масть или валета.</p>
+          <div className="suits">
             {suits.map((s) => (
-              <Button
+              <button
                 key={s}
                 aria-label={names[s]}
-                className={
-                  "text-3xl " + ("HD".includes(s) ? "text-rose-300" : "")
-                }
+                className={"HD".includes(s) ? "red" : ""}
                 onClick={() => send({ t: "act", a: "suit", s })}
               >
-                {symbols[s]}
-              </Button>
+                <Pip s={s} />
+                <small>{names[s]}</small>
+              </button>
             ))}
           </div>
         </Dialog>
       )}
       {mine && v.choice === "eight" && (
         <Dialog title={v.eights + " восьмёрки — на кого?"}>
-          <div className="flex flex-wrap gap-3">
+          <p>Все, на кого пришлась восьмёрка, пропускают ход.</p>
+          <div className="options">
             <Button
               tone="gold"
               onClick={() => send({ t: "act", a: "eight", mode: "one" })}
             >
-              На одного: {v.names[targets[0]]} +{2 * v.eights}
+              На одного
+              <span>
+                {v.names[targets[0]]} берёт {2 * v.eights}
+              </span>
             </Button>
             <Button
               tone="mint"
               onClick={() => send({ t: "act", a: "eight", mode: "split" })}
             >
-              Разбить: {targets.slice(0, v.eights).map((id) => v.names[id]).join(", ")} по +2
+              Разбить
+              <span>
+                {targets
+                  .slice(0, v.eights)
+                  .map((id) => v.names[id])
+                  .join(", ")}{" "}
+                — по 2
+              </span>
             </Button>
           </div>
-          <p>Все, на кого пришлась восьмёрка, пропускают ход.</p>
         </Dialog>
       )}
     </>

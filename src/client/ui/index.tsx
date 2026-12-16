@@ -6,14 +6,14 @@ import type { ComponentProps, ReactNode, ReactElement } from "react";
 import { X } from "@phosphor-icons/react";
 
 const button = cva(
-  "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-sm transition enabled:cursor-pointer enabled:hover:brightness-110 active:translate-y-px disabled:cursor-default",
+  "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-sm transition-[filter,translate,box-shadow] duration-100 enabled:cursor-pointer enabled:hover:brightness-110 enabled:active:translate-y-0.5 enabled:active:shadow-none disabled:cursor-default",
   {
     variants: {
       tone: {
-        gold: "bg-gold text-ink shadow-[0_4px_0_#bd692f]",
-        mint: "bg-mint text-ink shadow-[0_4px_0_#167878]",
-        pink: "bg-pink text-white shadow-[0_4px_0_#86114b]",
-        dark: "bg-white/10 border border-white/20 text-white enabled:hover:bg-white/20",
+        gold: "bg-gold text-ink shadow-[0_5px_0_#b8862e]",
+        mint: "bg-[#13665e] text-white border border-[#2ee6d666] shadow-[0_5px_0_#073c37]",
+        pink: "bg-[#ff3d8b] text-white shadow-[0_5px_0_#a81e57]",
+        dark: "bg-[#0e081ad9] border border-white/25 text-white enabled:hover:bg-white/10",
       },
     },
     defaultVariants: { tone: "dark" },
@@ -55,12 +55,17 @@ export function Dialog({
       }}
     >
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-40 bg-[#080524a8] backdrop-blur-sm" />
+        <D.Overlay className="animate-in fade-in fixed inset-0 z-40 bg-[#080524a8] backdrop-blur-sm" />
         <D.Content
           aria-describedby={undefined}
-          className={clsx("panel modal animate-in fade-in", sheet && "sheet")}
+          onOpenAutoFocus={(e) => {
+            if (!close) e.preventDefault();
+          }}
+          className={clsx("panel modal", sheet ? "sheet animate-in fade-in" : "rise")}
         >
-          <D.Title className="mb-4 pr-7 font-display text-xl">{title}</D.Title>
+          <D.Title className="pr-9 font-display text-[26px] leading-tight">
+            {title}
+          </D.Title>
           {close && (
             <D.Close asChild>
               <Button

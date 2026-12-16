@@ -8,7 +8,15 @@ const uuid = () =>
   );
 const pid = localStorage.pid ?? (localStorage.pid = uuid());
 let heard = Date.now();
-let state: { view?: View; connected: boolean; name: string } = {
+// view = the server's view with our last action applied locally; server = the server's own.
+let state: {
+  view?: View;
+  server?: View;
+  busy: boolean;
+  connected: boolean;
+  name: string;
+} = {
+  busy: false,
   connected: false,
   name: localStorage.name || "",
 };
@@ -41,12 +49,15 @@ function connect() {
     const msg: View | { t: "error"; msg: string } | { t: "ping" } =
       JSON.parse(event.data);
     if (msg.t === "ping") return;
-    if (msg.t === "error") return toast.error(msg.msg);
+    if (msg.t === "error") {
+      update({ view: state.server, busy: false });
+      return toast.error(msg.msg);
+    }
     delay = 500;
-    update({ view: msg, connected: true });
+    update({ view: msg, server: msg, busy: false, connected: true });
   };
   socket.onclose = () => {
-    update({ connected: false });
+    update({ view: state.server, busy: false, connected: false });
     setTimeout(connect, delay);
     delay = Math.min(delay * 2, 5000);
   };
@@ -56,7 +67,7 @@ function reconnect() {
   if (!socket) return;
   socket.onclose = null;
   socket.close();
-  update({ connected: false });
+  update({ view: state.server, busy: false, connected: false });
   connect();
 }
 function checkAlive() {
@@ -83,8 +94,34 @@ export function send(msg: Message) {
     toast("Переподключаемся…");
     return false;
   }
+  if (msg.t === "act" && state.view?.phase === "playing") {
+    if (state.busy) return false;
+    update({ view: predict(state.view, msg), busy: true });
+  }
   socket.send(JSON.stringify(msg));
   return true;
+}
+// Show the obvious part of our own move at once; the server's view replaces it a round trip later.
+function predict(v: View, msg: Action): View {
+  switch (msg.a) {
+    case "play":
+      return {
+        ...v,
+        hand: v.hand.filter((c) => !msg.cards.includes(c)),
+        pile: [...v.pile, ...msg.cards],
+        counts: { ...v.counts, [v.actor]: v.hand.length - msg.cards.length },
+        opening: null,
+        drawn: false,
+      };
+    case "suit":
+      return { ...v, suit: msg.s, choice: null };
+    case "eight":
+      return { ...v, choice: null };
+    case "bridge":
+      return msg.call ? v : { ...v, bridge: false };
+    default:
+      return v;
+  }
 }
 export const act = (
   a: Exclude<Action["a"], "skip" | "play" | "eight" | "suit" | "bridge">,

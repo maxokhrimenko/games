@@ -11,10 +11,9 @@ import {
   PencilSimple,
   Plus,
 } from "@phosphor-icons/react";
-import { cardName } from "../shared/engine.ts";
 import type { View } from "../shared/protocol.ts";
 import { Button, Dialog, Input, Tooltip } from "./ui/index.tsx";
-import { Board, Avatar } from "./board.tsx";
+import { Board, Avatar, Mini } from "./board.tsx";
 import { act, send, rename, useTable } from "./store.ts";
 import { Sunset } from "./Sunset.tsx";
 import "./style.css";
@@ -256,75 +255,110 @@ function Results({
     );
     return () => clearInterval(tick);
   }, [v.nextIn]);
+  const standings = v.players.slice().sort((a, b) => a.score - b.score);
   return (
     <Dialog title={over ? "Партия окончена" : "Раунд " + v.round + " окончен"}>
-      {over && (
-        <p>
+      {over ? (
+        <p className="verdict">
           {v.winners.length === 1
-            ? "Победитель — " + v.names[v.winners[0]] + ". "
+            ? "Победил " + v.names[v.winners[0]]
             : v.winners.length > 1
-              ? "Ничья: " + v.winners.map((id) => v.names[id]).join(", ") + ". "
-              : "Нет победителя. "}
-          {v.losers.length > 0 &&
-            (v.losers.length === 1 ? "Проиграл " : "Проиграли ") +
-              v.losers.map((id) => v.names[id]).join(", ")}
+              ? "Ничья: " + v.winners.map((id) => v.names[id]).join(", ")
+              : "Победителя нет"}
+          {v.losers.length > 0 && (
+            <small>
+              {(v.losers.length === 1 ? "Проиграл " : "Проиграли ") +
+                v.losers.map((id) => v.names[id]).join(", ")}
+            </small>
+          )}
         </p>
-      )}
-      {r && (
-        <>
-          <p>
+      ) : (
+        r && (
+          <p className="verdict">
             {v.names[r.winner]}{" "}
             {r.kind === "bridge" ? "сказал «Бридж!»" : "вышел первым"}
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Игрок</th>
-                <th>Карты</th>
-                <th>Раунд</th>
-                <th>Всего</th>
+        )
+      )}
+      {r && (
+        <table className="res">
+          <thead>
+            <tr>
+              <th>Игрок</th>
+              <th>Карты<span> на руках</span></th>
+              <th>Раунд</th>
+              <th>Всего</th>
+            </tr>
+          </thead>
+          <tbody>
+            {r.rows.map((row) => (
+              <tr key={row.id}>
+                <td>
+                  <span className="who">
+                    <Avatar id={row.id} name={v.names[row.id]} />
+                    {v.names[row.id]}
+                  </span>
+                </td>
+                <td>
+                  {row.hand.length ? (
+                    <span className="minis">
+                      {row.hand.map((c) => (
+                        <Mini key={c} c={c} />
+                      ))}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className={row.delta > 0 ? "up" : row.delta < 0 ? "down" : ""}>
+                  {row.delta > 0 ? "+" : ""}
+                  {row.delta}
+                </td>
+                <td>
+                  <b>{row.score}</b>
+                  {row.note && <small>{row.note}</small>}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {r.rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{v.names[row.id]}</td>
-                  <td>{row.hand.map(cardName).join(" ") || "—"}</td>
-                  <td>
-                    {row.delta > 0 ? "+" : ""}
-                    {row.delta}
-                  </td>
-                  <td>
-                    {row.score}
-                    <small>{row.note}</small>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
+            ))}
+          </tbody>
+        </table>
       )}
       {over ? (
         <>
-          <p className="my-4">
-            {v.players
-              .slice()
-              .sort((a, b) => a.score - b.score)
-              .map(
-                (p) =>
-                  v.names[p.id] + " " + p.score + (p.left ? " (вышел)" : ""),
-              )
-              .join(" · ")}
-          </p>
+          <ol className="standings">
+            {standings.map((p) => (
+              <li
+                key={p.id}
+                className={
+                  v.winners.includes(p.id)
+                    ? "won"
+                    : v.losers.includes(p.id)
+                      ? "lost"
+                      : ""
+                }
+              >
+                <Avatar id={p.id} name={v.names[p.id]} />
+                <span>
+                  {v.names[p.id]}
+                  {p.left && <small>вышел</small>}
+                </span>
+                <b>{p.score}</b>
+              </li>
+            ))}
+          </ol>
           {seated && (
-            <Button tone="gold" onClick={() => act("newGame")}>
-              Новая партия
-            </Button>
+            <div className="foot">
+              <Button tone="gold" onClick={() => act("newGame")}>
+                Новая партия
+              </Button>
+            </div>
           )}
         </>
       ) : (
-        <div className="flex gap-2 items-center flex-wrap">
-          <b>Следующий раунд через {seconds}</b>
+        <div className="foot">
+          <span className="countdown">
+            Следующий раунд через <b>{seconds}</b>
+          </span>
           {seated && <Button onClick={leave}>Выйти из партии</Button>}
         </div>
       )}
@@ -332,7 +366,7 @@ function Results({
   );
 }
 function App() {
-  const { view: v, connected, name } = useTable();
+  const { view: v, connected, name, busy } = useTable();
   const [modal, open] = useState("");
   const close = () => open("");
   const seated = !!v?.players.some((p) => p.id === v.me && !p.left);
@@ -399,9 +433,7 @@ function App() {
         </nav>
       </header>
       <main className={playing ? "playing" : ""}>
-        <div className="felt" aria-hidden>
-          <div>♠　♥　♣　♦</div>
-        </div>
+        <div className="felt" aria-hidden />
         {!name ? (
           <div className="panel welcome">
             <h1>Бридж</h1>
@@ -409,7 +441,15 @@ function App() {
             <Name done={close} />
           </div>
         ) : !v ? (
-          <p className="welcome">Подключаемся…</p>
+          <div className="panel welcome" role="status">
+            <h1>Бридж</h1>
+            <div className="shuffle" aria-hidden>
+              <span className="back" />
+              <span className="back" />
+              <span className="back" />
+            </div>
+            <p className="caption">Подключаемся к столу…</p>
+          </div>
         ) : (
           <>
             <aside className="panel">
@@ -420,6 +460,7 @@ function App() {
             ) : playing ? (
               <Board
                 connected={connected}
+                busy={busy}
                 key={v.round + "-" + v.actor}
                 v={v}
               />
@@ -449,12 +490,12 @@ function App() {
           title={modal === "reset" ? "Сбросить стол?" : "Выйти из партии?"}
           close={close}
         >
-          <p className="mb-5">
+          <p>
             {modal === "reset"
               ? "Партия и чат исчезнут для всех."
               : "Вернуться можно будет только в следующей партии."}
           </p>
-          <div className="flex gap-3">
+          <div className="foot">
             <Button onClick={close}>Отмена</Button>
             <Button
               tone="pink"
