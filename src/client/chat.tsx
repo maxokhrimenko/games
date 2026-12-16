@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChatTeardropText, ChatsCircle, PaperPlaneRight } from "@phosphor-icons/react";
 import { Button, Input } from "./ui/index.tsx";
 
@@ -37,19 +37,17 @@ const phrases = [
   "Не плачь 😭",
 ];
 
-// The table's chat; `children` goes under the messages (the last move).
+// The table's chat.
 export function Chat({
   chat,
   me,
   enabled,
   send,
-  children,
 }: {
   chat: { id: string; name: string; text: string; n: number }[];
   me: string;
   enabled: boolean;
   send: (text: string) => boolean;
-  children?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const recent = chat.at(-1);
@@ -115,7 +113,6 @@ export function Chat({
           <p className="empty">Здесь можно переписываться до конца партии.</p>
         )}
       </div>
-      {children}
       {phrasesOpen ? (
         <div className="phrases">
           {phrases.map((p) => (

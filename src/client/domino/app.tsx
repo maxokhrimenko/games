@@ -25,14 +25,15 @@ const label = (t: string) => t.replace("-", ":");
 
 function TableChat({ v }: { v: View }) {
   return (
-    <Chat
-      chat={v.chat}
-      me={v.me}
-      enabled={!!v.players.length}
-      send={(text) => send({ t: "chat", text })}
-    >
-      {v.last && <Last v={v} />}
-    </Chat>
+    <>
+      <Chat
+        chat={v.chat}
+        me={v.me}
+        enabled={!!v.players.length}
+        send={(text) => send({ t: "chat", text })}
+      />
+      {v.last && <Last v={v} key={v.last.id + v.last.tile + v.round} />}
+    </>
   );
 }
 // The last move and what happened after it: draws from the bank, skipped turns.
@@ -41,12 +42,12 @@ function Last({ v }: { v: View }) {
   return (
     <div className="last">
       <p>
-        {v.names[last.id]} {last.text}
+        <b>{v.names[last.id]}</b> {last.text}
         {last.points > 0 && <b className="gain"> +{last.points}</b>}
       </p>
       {last.after.map((n, i) => (
         <p key={i}>
-          {v.names[n.id]} {n.text}
+          <b>{v.names[n.id]}</b> {n.text}
         </p>
       ))}
     </div>
