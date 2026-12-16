@@ -1,10 +1,9 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Tooltip as T } from "radix-ui";
 import { Toaster } from "sonner";
 import {
   ChatsCircle,
-  PaperPlaneRight,
   BookOpen,
   SignOut,
   ArrowCounterClockwise,
@@ -16,71 +15,22 @@ import { Button, Dialog, Input, Tooltip } from "./ui/index.tsx";
 import { Board, Avatar, Mini, ActionText } from "./board.tsx";
 import { act, send, rename, useTable } from "./store.ts";
 import { Sunset } from "./Sunset.tsx";
+import { Chat } from "./chat.tsx";
 
-function Chat({ v }: { v: View }) {
-  const box = useRef<HTMLDivElement>(null);
-  const recent = v.chat.at(-1);
-  const pinned = useRef(true);
-  useEffect(() => {
-    const el = box.current!;
-    if (pinned.current || recent?.id === v.me) el.scrollTop = el.scrollHeight;
-  }, [recent?.text, v.chat.length, v.me]);
+function TableChat({ v }: { v: View }) {
   return (
-    <>
-      <h2>
-        <ChatsCircle size={22} />
-        Чат стола
-      </h2>
-      <div
-        className="messages"
-        ref={box}
-        onScroll={({ currentTarget: el }) => {
-          pinned.current =
-            el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-        }}
-      >
-        {v.chat.length ? (
-          v.chat.map((m, i) => (
-            <p key={i}>
-              <b>{m.id === v.me ? "Ты" : m.name}</b> {m.text}
-            </p>
-          ))
-        ) : (
-          <p>Здесь можно переписываться до конца партии.</p>
-        )}
-      </div>
+    <Chat
+      chat={v.chat}
+      me={v.me}
+      enabled={!!v.players.length}
+      send={(text) => send({ t: "chat", text })}
+    >
       {v.last && (
         <p className="last">
           {v.names[v.last.id]} <ActionText text={v.last.text} />
         </p>
       )}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const input = e.currentTarget.elements.namedItem(
-            "message",
-          ) as HTMLInputElement;
-          if (input.value.trim()) {
-            if (send({ t: "chat", text: input.value.trim() })) input.value = "";
-          }
-        }}
-      >
-        <Input
-          aria-label="Сообщение"
-          name="message"
-          placeholder="Сообщение…"
-          maxLength={300}
-          autoComplete="off"
-        />
-        <Button
-          disabled={!v.players.length}
-          aria-label="Отправить"
-          className="p-2 text-mint"
-        >
-          <PaperPlaneRight weight="fill" size={20} />
-        </Button>
-      </form>
-    </>
+    </Chat>
   );
 }
 function Name({ done }: { done: () => void }) {
@@ -471,7 +421,7 @@ function App() {
         ) : (
           <>
             <aside className="panel">
-              <Chat v={v} />
+              <TableChat v={v} />
             </aside>
             {v.phase === "lobby" ? (
               <Lobby v={v} seated={seated} busy={busy} />
@@ -490,7 +440,7 @@ function App() {
       </main>
       {modal === "chat" && v && (
         <Dialog title="Сообщения" sheet close={close}>
-          <Chat v={v} />
+          <TableChat v={v} />
         </Dialog>
       )}
       {modal === "rules" && (

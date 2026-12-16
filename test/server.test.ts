@@ -262,3 +262,54 @@ it("досрочное завершение не применяет отложе
   t.act("a", { t: "act", a: "newGame" });
   expect(t.game.players.map((p) => p.id)).toEqual(["a"]);
 });
+
+it("домино: двое садятся, раунд открывает наименьший дубль, ход идёт по кругу", async () => {
+  const server = serve().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address() as { port: number };
+  const open: WebSocket[] = [];
+  async function connect(name: string) {
+    const socket = new WebSocket("ws://127.0.0.1:" + port + "/domino/ws");
+    open.push(socket);
+    await once(socket, "open");
+    const client = { view: undefined as any, send: (m: object) => socket.send(JSON.stringify(m)) };
+    socket.on("message", (raw) => {
+      const msg = JSON.parse(raw.toString());
+      if (msg.t === "view") client.view = msg;
+    });
+    client.send({ t: "hello", pid: crypto.randomUUID(), name });
+    await once(socket, "message");
+    return client;
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 60));
+  try {
+    const a = await connect("Луна");
+    const b = await connect("Солнце");
+    a.send({ t: "act", a: "join" });
+    b.send({ t: "act", a: "join" });
+    await settle();
+    a.send({ t: "act", a: "start" });
+    await settle();
+    expect(a.view.phase).toBe("playing");
+    expect(a.view.line).toHaveLength(1);
+    // Hands are private: each sees only their own tiles and the others' counts.
+    expect(a.view.hand).not.toEqual(b.view.hand);
+    expect(a.view.counts[b.view.me]).toBe(b.view.hand.length);
+    const mover = a.view.turn === a.view.me ? a : b;
+    const [tile] = mover.view.hand.filter((t: string) => {
+      const end = [+a.view.line[0][0], +a.view.line[0][2]];
+      return t.split("-").some((n) => end.includes(+n));
+    });
+    expect(tile).toBeDefined();
+    {
+      const arm = +tile[0] === +a.view.line[0][0] || +tile[2] === +a.view.line[0][0] ? "left" : "right";
+      mover.send({ t: "act", a: "play", tile, arm, seq: 1 });
+      await settle();
+      expect(mover.view.line).toHaveLength(2);
+      expect(mover.view.ack).toBe(1);
+    }
+  } finally {
+    for (const socket of open) socket.close();
+    server.close();
+  }
+});

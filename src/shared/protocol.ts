@@ -1,15 +1,19 @@
 import { z } from "zod";
 import { cards, suits, type Board } from "./engine.ts";
+import { tiles, type Board as DominoBoard } from "./domino.ts";
 
+const hello = z.object({
+  t: z.literal("hello"),
+  pid: z.uuidv4(),
+  name: z.string().trim().min(1).max(24),
+});
+const chat = z.object({ t: z.literal("chat"), text: z.string().trim().min(1).max(300) });
+const act = z.object({ t: z.literal("act"), seq: z.number().int().min(0).optional() });
 export const incoming = z.union([
-  z.object({
-    t: z.literal("hello"),
-    pid: z.uuidv4(),
-    name: z.string().trim().min(1).max(24),
-  }),
-  z.object({ t: z.literal("chat"), text: z.string().trim().min(1).max(300) }),
+  hello,
+  chat,
   z.intersection(
-    z.object({ t: z.literal("act"), seq: z.number().int().min(0).optional() }),
+    act,
     z.discriminatedUnion("a", [
       z.object({
         a: z.enum([
@@ -52,5 +56,48 @@ export type View = Board & {
   nextIn: number;
   eights: number;
   // The last action this connection sent that the server has applied.
+  ack: number;
+};
+
+export const dominoIncoming = z.union([
+  hello,
+  chat,
+  z.intersection(
+    act,
+    z.discriminatedUnion("a", [
+      z.object({
+        a: z.enum([
+          "join",
+          "unjoin",
+          "start",
+          "leave",
+          "finish",
+          "newGame",
+          "reset",
+          "addTest",
+        ]),
+      }),
+      z.object({
+        a: z.literal("play"),
+        tile: z.enum(tiles),
+        arm: z.enum(["left", "right", "up", "down"]),
+      }),
+    ]),
+  ),
+]);
+export type DominoMessage = z.infer<typeof dominoIncoming>;
+export type DominoAction = Extract<DominoMessage, { t: "act" }>;
+export type DominoView = DominoBoard & {
+  t: "view";
+  me: string;
+  actor: string;
+  hand: string[];
+  counts: Record<string, number>;
+  bank: number;
+  online: string[];
+  names: Record<string, string>;
+  chat: { id: string; name: string; text: string }[];
+  disconnectIn: Record<string, number>;
+  nextIn: number;
   ack: number;
 };

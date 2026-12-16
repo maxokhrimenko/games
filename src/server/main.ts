@@ -3,9 +3,10 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs";
 import { extname } from "node:path";
 import { WebSocketServer, WebSocket } from "ws";
-import { incoming } from "../shared/protocol.ts";
-import { nextRound } from "../shared/engine.ts";
+import type { ZodType } from "zod";
+import { incoming, dominoIncoming } from "../shared/protocol.ts";
 import { Table } from "./table.ts";
+import { DominoTable } from "./domino.ts";
 
 const mime: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -39,16 +40,46 @@ export function serve() {
   attach(server);
   return server;
 }
+// What a game's table gives the room: seats, timers, views and its own actions.
+type Seats<A> = {
+  game: { phase: string; players: { id: string }[] };
+  names: Record<string, string>;
+  chat: { id: string; name: string; text: string }[];
+  nextAt: number;
+  nextRound(): void;
+  reconnect(id: string): void;
+  disconnect(id: string, broadcast: () => void): void;
+  reset(): void;
+  seated(id: string): boolean;
+  actor(id: string): string;
+  view(id: string, online: string[]): object;
+  act(me: string, msg: A): unknown;
+};
+type Incoming<A> =
+  | { t: "hello"; pid: string; name: string }
+  | { t: "chat"; text: string }
+  | (A & { t: "act"; seq?: number });
+// Every game is one table in memory behind its own socket path.
 export function attach(server: Server) {
-  const ws = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+  const rooms: Record<string, WebSocketServer> = {
+    "/bridge/ws": room(server, new Table(), incoming),
+    "/domino/ws": room(server, new DominoTable(), dominoIncoming),
+  };
   server.on("upgrade", (req, socket, head) => {
-    if (req.url === "/bridge/ws")
+    const ws = rooms[req.url!];
+    if (ws)
       ws.handleUpgrade(req, socket, head, (client) =>
         ws.emit("connection", client),
       );
     else if (import.meta.main) socket.destroy();
   });
-  const table = new Table();
+}
+function room<A>(
+  server: Server,
+  table: Seats<A & { t: "act" }>,
+  schema: ZodType<Incoming<A>>,
+) {
+  const ws = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const peers = new Map<WebSocket, string>();
   const waiting = new Set<WebSocket>();
   const heartbeat = setInterval(() => {
@@ -69,7 +100,7 @@ export function attach(server: Server) {
         table.nextAt = Date.now() + 3000;
         roundTimer = setTimeout(() => {
           try {
-            nextRound(table.game);
+            table.nextRound();
             broadcast();
           } catch (error) {
             console.error(error);
@@ -102,7 +133,7 @@ export function attach(server: Server) {
     client.on("error", () => client.terminate());
     client.on("message", (raw) => {
       try {
-        const parsed = incoming.safeParse(JSON.parse(raw.toString()));
+        const parsed = schema.safeParse(JSON.parse(raw.toString()));
         if (!parsed.success) throw Error("Некорректное сообщение");
         const msg = parsed.data;
         const me = peers.get(client);
@@ -123,9 +154,9 @@ export function attach(server: Server) {
             table.chat.push({ id: me, name: table.names[me], text: msg.text });
             if (table.chat.length > 80) table.chat.shift();
           } else {
-            const onlyActor = table.act(me, msg);
+            const onlyActor = table.act(me, msg as A & { t: "act" });
             if (msg.seq !== undefined) acks.set(client, msg.seq);
-            if (onlyActor) return broadcast(onlyActor);
+            if (typeof onlyActor === "string") return broadcast(onlyActor);
           }
         }
         broadcast();
@@ -153,6 +184,7 @@ export function attach(server: Server) {
     table.reset();
     ws.close();
   });
+  return ws;
 }
 if (import.meta.main) {
   serve().listen(Number(process.env.PORT ?? 8080));
