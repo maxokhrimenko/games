@@ -532,6 +532,7 @@ small {
 .backs .back {
   --size: clamp(32px, 5.6dvh, 59px);
   flex-shrink: 0;
+  transition: rotate 160ms ease-out;
 }
 .backs .back + .back {
   margin-left: calc((var(--spread) - 1) * var(--size));
@@ -756,10 +757,15 @@ small {
   height: 34px;
   font-size: 12px;
 }
-.fan button:disabled {
-  background: none;
-  border: 0;
-  cursor: default;
+.flying {
+  position: fixed;
+  pointer-events: none;
+  z-index: 10;
+  translate: -50% -50%;
+}
+.deck[aria-busy="true"] {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
 }
 .status small {
   width: 100%;
@@ -870,6 +876,7 @@ small {
   rotate: var(--angle);
   translate: 0 var(--lift);
   transition:
+    rotate 160ms ease-out,
     translate 0.14s,
     filter 0.14s;
   touch-action: manipulation;
