@@ -8,6 +8,8 @@ import { incoming, dominoIncoming } from "../shared/protocol.ts";
 import { Table } from "./table.ts";
 import { DominoTable } from "./domino.ts";
 
+// Numbers chat messages, so a client animates only the ones that arrive while it watches.
+let said = 0;
 const mime: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
@@ -44,7 +46,7 @@ export function serve() {
 type Seats<A> = {
   game: { phase: string; players: { id: string }[] };
   names: Record<string, string>;
-  chat: { id: string; name: string; text: string }[];
+  chat: { id: string; name: string; text: string; n: number }[];
   nextAt: number;
   nextRound(): void;
   reconnect(id: string): void;
@@ -151,7 +153,7 @@ function room<A>(
           if (msg.t === "chat") {
             if (!table.game.players.length)
               throw Error("Сначала кто-то должен сесть за стол");
-            table.chat.push({ id: me, name: table.names[me], text: msg.text });
+            table.chat.push({ id: me, name: table.names[me], text: msg.text, n: ++said });
             if (table.chat.length > 80) table.chat.shift();
           } else {
             const onlyActor = table.act(me, msg as A & { t: "act" });

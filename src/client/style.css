@@ -443,6 +443,216 @@ small {
   border-top-left-radius: 14px;
   border-top-right-radius: 4px;
 }
+/* Reactions: a big emoji without a bubble; a new one plays its move and throws particles. */
+.emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-style: normal;
+}
+.msg.react {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  margin-inline: 16px;
+}
+.msg.react b {
+  margin-bottom: 0;
+}
+.fx {
+  position: relative;
+  display: inline-block;
+  font-size: 40px;
+  line-height: 1.1;
+}
+.fx > span {
+  display: inline-block;
+}
+.fx i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 15px;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% -50%;
+  animation: fx-bit 0.9s var(--d) cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes fx-bit {
+  0% {
+    transform: translate(0, 0) scale(0.3);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--x), var(--y)) scale(1.1);
+    opacity: 0;
+  }
+}
+[data-move] > span {
+  animation: fx-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+[data-move="shake"] > span {
+  animation: fx-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both, fx-shake 0.12s 0.3s 8 alternate;
+}
+[data-move="pulse"] > span {
+  animation: fx-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both, fx-pulse 0.3s 0.4s 4 alternate;
+}
+[data-move="drop"] > span {
+  animation: fx-drop 0.9s cubic-bezier(0.3, 0, 0.4, 1) both;
+}
+[data-move="boing"] > span {
+  animation: fx-boing 1s ease-out both;
+  transform-origin: 50% 100%;
+}
+[data-move="wobble"] > span {
+  animation: fx-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both, fx-shake 0.3s 0.3s 6 alternate;
+}
+[data-move="burst"] > span {
+  animation: fx-burst 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+[data-move="crawl"] > span {
+  animation: fx-crawl 2.2s ease-in-out both;
+}
+[data-move="spin"] > span {
+  animation: fx-spin 1s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes fx-pop {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes fx-shake {
+  from {
+    rotate: -12deg;
+  }
+  to {
+    rotate: 12deg;
+  }
+}
+@keyframes fx-pulse {
+  to {
+    scale: 1.25;
+  }
+}
+@keyframes fx-drop {
+  0% {
+    transform: translateY(-60px) rotate(-200deg);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-12px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes fx-boing {
+  0% {
+    transform: scale(0.2);
+  }
+  30% {
+    transform: scale(1.3, 0.7);
+  }
+  50% {
+    transform: scale(0.8, 1.3) translateY(-14px);
+  }
+  70% {
+    transform: scale(1.1, 0.9);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes fx-burst {
+  0% {
+    transform: scale(0.2);
+  }
+  45% {
+    transform: scale(1.6);
+  }
+  60% {
+    transform: scale(0.85);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes fx-crawl {
+  0% {
+    transform: translateX(-70px) scaleX(-1);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0) scaleX(-1);
+  }
+}
+@keyframes fx-spin {
+  from {
+    transform: rotate(-720deg) scale(0.2);
+  }
+}
+/* Quick replies under the chat: a row of reactions and a scrolling row of phrases. */
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.reacts {
+  display: flex;
+  justify-content: space-between;
+}
+.reacts button {
+  font-size: 22px;
+  line-height: 1;
+  padding: 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: scale 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.15s;
+}
+.phrases {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+.phrases button {
+  flex: none;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #ffffff26;
+  background: #ffffff0d;
+  color: var(--color-lilac);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.quick button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.reacts button:not(:disabled):active {
+  scale: 0.85;
+}
+@media (hover: hover) {
+  .reacts button:not(:disabled):hover {
+    scale: 1.3;
+    background: #ffffff14;
+  }
+  .phrases button:not(:disabled):hover {
+    background: #68f7df24;
+    color: #fff;
+  }
+}
 .messages .empty {
   margin: auto 0;
   text-align: center;

@@ -51,7 +51,7 @@ export type View = Board & {
   deck: number;
   online: string[];
   names: Record<string, string>;
-  chat: { id: string; name: string; text: string }[];
+  chat: { id: string; name: string; text: string; n: number }[];
   disconnectIn: Record<string, number>;
   nextIn: number;
   eights: number;
@@ -98,7 +98,7 @@ export type DominoView = DominoBoard & {
   bank: number;
   online: string[];
   names: Record<string, string>;
-  chat: { id: string; name: string; text: string }[];
+  chat: { id: string; name: string; text: string; n: number }[];
   disconnectIn: Record<string, number>;
   nextIn: number;
   ack: number;

@@ -2,6 +2,20 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { ChatsCircle, PaperPlaneRight } from "@phosphor-icons/react";
 import { Button, Input } from "./ui/index.tsx";
 
+// Reactions: a message that is exactly one of these plays its effect in the chat.
+// Each has its own move and its own particles flying out in an arc (degrees, 0 = right, 90 = down).
+const reactions: Record<string, { move: string; bit: string; arc: [number, number]; count: number }> = {
+  "😂": { move: "shake", bit: "💧", arc: [190, 350], count: 6 },
+  "🔥": { move: "pulse", bit: "🔥", arc: [235, 305], count: 6 },
+  "💀": { move: "drop", bit: "🦴", arc: [200, 340], count: 4 },
+  "🤡": { move: "boing", bit: "🎈", arc: [225, 315], count: 5 },
+  "😭": { move: "wobble", bit: "💦", arc: [150, 390], count: 8 },
+  "🤯": { move: "burst", bit: "💥", arc: [0, 315], count: 8 },
+  "🐢": { move: "crawl", bit: "💨", arc: [170, 190], count: 3 },
+  "🍀": { move: "spin", bit: "✨", arc: [0, 315], count: 8 },
+};
+const phrases = ["Лови пачку 😈", "Ну ты жук 🪲", "Ходи уже 🐢", "Везёт же 🍀", "Ой всё 🙄", "ГГ 🤝"];
+
 // The table's chat; `children` goes under the messages (the last move).
 export function Chat({
   chat,
@@ -10,7 +24,7 @@ export function Chat({
   send,
   children,
 }: {
-  chat: { id: string; name: string; text: string }[];
+  chat: { id: string; name: string; text: string; n: number }[];
   me: string;
   enabled: boolean;
   send: (text: string) => boolean;
@@ -19,6 +33,8 @@ export function Chat({
   const box = useRef<HTMLDivElement>(null);
   const recent = chat.at(-1);
   const pinned = useRef(true);
+  // Messages already there when the chat opened stay still; only new ones play.
+  const seen = useRef(recent?.n ?? 0);
   useEffect(() => {
     const el = box.current!;
     if (pinned.current || recent?.id === me) el.scrollTop = el.scrollHeight;
@@ -41,15 +57,35 @@ export function Chat({
             const mine = m.id === me;
             // A run of messages from one sender shows the name once.
             const first = chat[i - 1]?.id !== m.id;
+            const fx = reactions[m.text];
             return (
               <p
-                key={i}
-                className={mine ? "msg mine" : "msg"}
+                key={m.n}
+                className={(mine ? "msg mine" : "msg") + (fx ? " react" : "")}
                 data-first={first || undefined}
                 style={mine ? undefined : ({ "--who": hue(m.id) } as CSSProperties)}
               >
                 {first && !mine && <b>{m.name}</b>}
-                {m.text}
+                {fx ? (
+                  <span className="fx" data-move={m.n > seen.current ? fx.move : undefined}>
+                    <span className="emoji">{m.text}</span>
+                    {m.n > seen.current &&
+                      Array.from({ length: fx.count }, (_, k) => {
+                        const a = ((fx.arc[0] + ((fx.arc[1] - fx.arc[0]) * k) / Math.max(1, fx.count - 1)) * Math.PI) / 180;
+                        return (
+                          <i
+                            key={k}
+                            className="emoji"
+                            style={{ "--x": Math.cos(a) * 46 + "px", "--y": Math.sin(a) * 40 + "px", "--d": k * 40 + "ms" } as CSSProperties}
+                          >
+                            {fx.bit}
+                          </i>
+                        );
+                      })}
+                  </span>
+                ) : (
+                  m.text
+                )}
               </p>
             );
           })
@@ -58,6 +94,22 @@ export function Chat({
         )}
       </div>
       {children}
+      <div className="quick">
+        <div className="reacts">
+          {Object.keys(reactions).map((e) => (
+            <button key={e} type="button" className="emoji" disabled={!enabled} onClick={() => send(e)}>
+              {e}
+            </button>
+          ))}
+        </div>
+        <div className="phrases">
+          {phrases.map((p) => (
+            <button key={p} type="button" disabled={!enabled} onClick={() => send(p)}>
+              {p}
+            </button>
+          ))}
+        </div>
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
