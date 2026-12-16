@@ -159,7 +159,7 @@ it.each([
   ["8", "one"],
   ["8", "split"],
   ["Q", "one"],
-] as const)("Бридж %s %s отменяет эффект", (r, mode) => {
+] as const)("Бридж %s %s раздаёт карты пачки до подсчёта", (r, mode) => {
   const g = table([r + "H", r + "S", "JD"], r + "C");
   g.pile.unshift(r + "D");
   E.play(g, "a", [r + "H", r + "S"]);
@@ -167,8 +167,23 @@ it.each([
   expect(() => E.bridgeDecision(g, "b", true)).toThrow();
   E.bridgeDecision(g, "a", true);
   expect(g.phase).toBe("roundEnd");
-  expect(g.deck.length).toBe(8);
-  expect(g.players.map((p) => p.score)).toEqual([20, 10, 10, 10]);
+  expect(g.result?.kind).toBe("bridge");
+  expect(g.players.map((p) => p.score)).toEqual(
+    {
+      "7one": [20, 40, 10, 10],
+      "8one": [20, 70, 10, 10],
+      "8split": [20, 40, 40, 10],
+      Qone: [20, 80, 10, 10],
+    }[r + mode],
+  );
+});
+it("последняя Д♠ с «Бриджем» — следующий берёт пять", () => {
+  const g = table(["QS"], "QC");
+  g.pile = ["QD", "QH", "QC"];
+  E.play(g, "a", ["QS"]);
+  E.bridgeDecision(g, "a", true);
+  expect(g.hands.b).toHaveLength(6);
+  expect(g.result).toMatchObject({ winner: "a", kind: "bridge" });
 });
 it("отказ от Бриджа сохраняет разбивку", () => {
   const g = table(["8H", "8S", "JD"], "8C");
