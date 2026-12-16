@@ -61,7 +61,6 @@ export function attach(server: Server) {
     }
   }, 25000);
   let roundTimer: NodeJS.Timeout;
-  const skipTimers = new Map<string, NodeJS.Timeout>();
   const acks = new Map<WebSocket, number>();
   function broadcast() {
     if (table.game.phase === "roundEnd") {
@@ -88,7 +87,6 @@ export function attach(server: Server) {
         !table.game.players.some((p) => p.id === id)
       ) {
         delete table.names[id];
-        table.skippable.delete(id);
       }
     }
     for (const [socket, id] of peers)
@@ -113,9 +111,7 @@ export function attach(server: Server) {
           if (me && me !== id) throw Error("Смена игрока недоступна");
           peers.set(client, id);
           table.names[id] = msg.name;
-          table.skippable.delete(id);
-          clearTimeout(skipTimers.get(id));
-          skipTimers.delete(id);
+          table.reconnect(id);
         } else {
           if (!me) throw Error("Сначала представься");
           if (msg.t === "chat") {
@@ -143,27 +139,14 @@ export function attach(server: Server) {
       const id = peers.get(client);
       peers.delete(client);
       if (!id || [...peers.values()].includes(id)) return;
-      if (table.seated(id)) {
-        skipTimers.set(
-          id,
-          setTimeout(() => {
-            skipTimers.delete(id);
-            if (table.seated(id)) table.skippable.add(id);
-            try {
-              broadcast();
-            } catch (error) {
-              console.error(error);
-            }
-          }, 60000),
-        );
-      }
+      table.disconnect(id, broadcast);
       broadcast();
     });
   });
   server.on("close", () => {
     clearInterval(heartbeat);
     clearTimeout(roundTimer);
-    for (const timer of skipTimers.values()) clearTimeout(timer);
+    table.reset();
     ws.close();
   });
 }

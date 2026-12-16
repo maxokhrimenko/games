@@ -184,9 +184,8 @@ it("вышедшие пропускаются и не возвращаются �
   E.play(g, "a", ["JS"]);
   E.leave(g, "a");
   expect(g.turn).toBe("b");
-  E.skipTurn(g);
-  expect(g.turn).toBe("c");
   E.leave(g, "b");
+  expect(g.turn).toBe("c");
   E.leave(g, "d");
   expect(g.winners).toEqual(["c"]);
   expect(E.newGame(g).players.map((p) => p.id)).toEqual(["c"]);

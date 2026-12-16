@@ -121,7 +121,7 @@ function predict(v: View, msg: Action): View | undefined {
       drawn: true,
     };
   const hide = (n: number) => Array<string>(n).fill("?");
-  const { t, me, actor, hand, counts, deck, online, names, chat, canSkip, nextIn, eights, ack, ...board } = v;
+  const { t, me, actor, hand, counts, deck, online, names, chat, disconnectIn, nextIn, eights, ack, ...board } = v;
   const g: E.Game = {
     ...structuredClone(board),
     hands: Object.fromEntries(
@@ -153,11 +153,10 @@ function predict(v: View, msg: Action): View | undefined {
     hand: hands[actor],
     counts: Object.fromEntries(Object.entries(hands).map(([id, h]) => [id, h.length])),
     deck: rest.length,
-    canSkip: false,
     eights: next.choice === "eight" ? pending!.group.length : 0,
   };
 }
 export const act = (
-  a: Exclude<Action["a"], "skip" | "play" | "eight" | "suit" | "bridge">,
+  a: Exclude<Action["a"], "play" | "eight" | "suit" | "bridge">,
 ) => send({ t: "act", a });
 if (state.name) connect();
