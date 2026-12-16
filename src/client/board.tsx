@@ -264,6 +264,8 @@ function useFlights(v: View) {
           [{ opacity: 0 }, { opacity: 0 }],
           delay + travel,
         );
+        // Keep the reveal and the moving back on the same frame.
+        motion.startTime = hidden.startTime = document.timeline.currentTime;
         const stop = () => {
           motion.cancel();
           hidden.cancel();
