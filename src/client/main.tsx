@@ -1,0 +1,468 @@
+import { useEffect, useState, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import { Tooltip as T } from "radix-ui";
+import { Toaster } from "sonner";
+import {
+  ChatsCircle,
+  PaperPlaneRight,
+  BookOpen,
+  SignOut,
+  ArrowCounterClockwise,
+  PencilSimple,
+  Plus,
+} from "@phosphor-icons/react";
+import { cardName } from "../shared/engine.ts";
+import type { View } from "../shared/protocol.ts";
+import { Button, Dialog, Input, Tooltip } from "./ui/index.tsx";
+import { Board, Avatar } from "./board.tsx";
+import { act, send, rename, useTable } from "./store.ts";
+import { Sunset } from "./Sunset.tsx";
+import "./style.css";
+
+function Chat({ v }: { v: View }) {
+  const box = useRef<HTMLDivElement>(null);
+  const recent = v.chat.at(-1);
+  const pinned = useRef(true);
+  useEffect(() => {
+    const el = box.current!;
+    if (pinned.current || recent?.id === v.me) el.scrollTop = el.scrollHeight;
+  }, [recent?.text, v.chat.length, v.me]);
+  return (
+    <>
+      <h2>
+        <ChatsCircle size={22} />
+        Чат стола
+      </h2>
+      <div
+        className="messages"
+        ref={box}
+        onScroll={({ currentTarget: el }) => {
+          pinned.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }}
+      >
+        {v.chat.length ? (
+          v.chat.map((m, i) => (
+            <p key={i}>
+              <b>{m.id === v.me ? "Ты" : m.name}</b> {m.text}
+            </p>
+          ))
+        ) : (
+          <p>Здесь можно переписываться до конца партии.</p>
+        )}
+      </div>
+      {v.last && (
+        <p className="last">
+          {v.names[v.last.id]} {v.last.text}
+        </p>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const input = e.currentTarget.elements.namedItem(
+            "message",
+          ) as HTMLInputElement;
+          if (input.value.trim()) {
+            if (send({ t: "chat", text: input.value.trim() })) input.value = "";
+          }
+        }}
+      >
+        <Input
+          aria-label="Сообщение"
+          name="message"
+          placeholder="Сообщение…"
+          maxLength={300}
+          autoComplete="off"
+        />
+        <Button
+          disabled={!v.players.length}
+          aria-label="Отправить"
+          className="p-2 text-mint"
+        >
+          <PaperPlaneRight weight="fill" size={20} />
+        </Button>
+      </form>
+    </>
+  );
+}
+function Name({ done }: { done: () => void }) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const name = String(new FormData(e.currentTarget).get("player")).trim();
+        if (name) {
+          rename(name);
+          done();
+        }
+      }}
+    >
+      <Input
+        autoFocus
+        required
+        name="player"
+        placeholder="Твоё имя"
+        aria-label="Твоё имя"
+        maxLength={24}
+        defaultValue={localStorage.name ?? ""}
+      />
+      <Button tone="gold">{localStorage.name ? "Сохранить" : "Войти"}</Button>
+    </form>
+  );
+}
+function Lobby({ v, seated }: { v: View; seated: boolean }) {
+  return (
+    <div className="lobby panel">
+      <h1>Бридж</h1>
+      <p className="caption">2–4 игрока · проигрыш от 130</p>
+      <div className="places">
+        {Array.from({ length: 4 }, (_, i) => {
+          const id = v.players[i]?.id;
+          return (
+            <div key={i}>
+              {id ? (
+                <>
+                  <Avatar id={id} name={v.names[id]} />
+                  <b>{v.names[id]}</b>
+                  <small>
+                    {!v.online.includes(id)
+                      ? "Не в сети"
+                      : v.me === id
+                        ? "Это ты"
+                        : "За столом"}
+                  </small>
+                </>
+              ) : (
+                <>
+                  <span className="avatar empty">
+                    <Plus />
+                  </span>
+                  <small>Свободно</small>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex gap-3 flex-wrap justify-center">
+        {seated ? (
+          <>
+            <Button
+              tone="gold"
+              disabled={v.players.length < 2}
+              onClick={() => act("start")}
+            >
+              {v.players.length < 2 ? "Ждём второго игрока" : "Начать игру"}
+            </Button>
+            <Button onClick={() => act("unjoin")}>Встать</Button>
+          </>
+        ) : v.players.length < 4 ? (
+          <Button tone="gold" onClick={() => act("join")}>
+            Сесть за стол
+          </Button>
+        ) : (
+          <p>Все места заняты</p>
+        )}
+        {import.meta.env.DEV && seated && (
+          <>
+            {v.players.length < 4 && (
+              <Button onClick={() => act("addTest")}>+ Тестовый игрок</Button>
+            )}
+            {v.players.some((p) => p.id.startsWith("test-")) && (
+              <Button onClick={() => act("removeTests")}>
+                Убрать тестовых
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+function Rules() {
+  return (
+    <ol className="rules">
+      <li>
+        Колода из 36 карт. Всем по 5 карт; пятая карта начинающего сразу ложится
+        на стол. Можно докинуть такие же или нажать «Пас». Шестёрку нужно
+        покрыть. На валета закажи масть.
+      </li>
+      <li>Начинает игрок с наибольшим счётом, в первом раунде — случайный.</li>
+      <li>
+        Клади по масти или достоинству. Карты одного достоинства можно положить
+        пачкой. Эффект определяет верхняя карта.
+      </li>
+      <li>
+        Можно взять одну карту, даже если есть ход. Затем сыграй или нажми
+        «Пас».
+      </li>
+      <li>
+        <b>6</b> — покрой сам по масти или шестёркой. Брать можно сколько
+        угодно.
+      </li>
+      <li>
+        <b>7</b> — следующий берёт по карте за каждую семёрку и ходит.
+      </li>
+      <li>
+        <b>8</b> — две карты и пропуск. Пачку можно дать одному или разбить по
+        игрокам, если соперников хватает.
+      </li>
+      <li>
+        <b>Туз</b> — по одному сопернику пропускает ход за каждого туза.
+      </li>
+      <li>
+        <b>Валет</b> ложится на любую карту. Закажи масть, если это не последняя
+        карта.
+      </li>
+      <li>
+        <b>Дама ♠</b> сверху — следующий берёт пять и ходит.
+      </li>
+      <li>
+        <b>Бридж</b> — доложив четвёртую подряд карту одного достоинства, можешь
+        закрыть раунд без эффекта пачки. При обычном выходе эффект действует.
+      </li>
+      <li>
+        Туз — 15, король, дама и десятка — по 10, Д♠ — 50, валет — 20, остальные
+        — 0. Вышел валетами — минус 20 за каждого. Перевернул колоду — плюс 20.
+      </li>
+      <li>
+        Ровно 125 обнуляет счёт. Кто набрал 130 или больше, проиграл партию.
+      </li>
+    </ol>
+  );
+}
+function Results({
+  v,
+  seated,
+  leave,
+}: {
+  v: View;
+  seated: boolean;
+  leave: () => void;
+}) {
+  const over = v.phase === "over",
+    r = v.result;
+  const [seconds, setSeconds] = useState(Math.ceil(v.nextIn / 1000));
+  useEffect(() => {
+    if (!v.nextIn) return;
+    const end = Date.now() + v.nextIn;
+    const tick = setInterval(
+      () => setSeconds(Math.max(0, Math.ceil((end - Date.now()) / 1000))),
+      150,
+    );
+    return () => clearInterval(tick);
+  }, [v.nextIn]);
+  return (
+    <Dialog title={over ? "Партия окончена" : "Раунд " + v.round + " окончен"}>
+      {over && (
+        <p>
+          {v.winner
+            ? "Победитель — " + v.names[v.winner] + ". "
+            : "Нет победителя. "}
+          {v.losers.length > 0 &&
+            (v.losers.length === 1 ? "Проиграл " : "Проиграли ") +
+              v.losers.map((id) => v.names[id]).join(", ")}
+        </p>
+      )}
+      {r && (
+        <>
+          <p>
+            {v.names[r.winner]}{" "}
+            {r.kind === "bridge" ? "сказал «Бридж!»" : "вышел первым"}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Игрок</th>
+                <th>Карты</th>
+                <th>Раунд</th>
+                <th>Всего</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{v.names[row.id]}</td>
+                  <td>{row.hand.map(cardName).join(" ") || "—"}</td>
+                  <td>
+                    {row.delta > 0 ? "+" : ""}
+                    {row.delta}
+                  </td>
+                  <td>
+                    {row.score}
+                    <small>{row.note}</small>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      {over ? (
+        <>
+          <p className="my-4">
+            {v.players
+              .slice()
+              .sort((a, b) => a.score - b.score)
+              .map(
+                (p) =>
+                  v.names[p.id] + " " + p.score + (p.left ? " (вышел)" : ""),
+              )
+              .join(" · ")}
+          </p>
+          {seated && (
+            <Button tone="gold" onClick={() => act("newGame")}>
+              Новая партия
+            </Button>
+          )}
+        </>
+      ) : (
+        <div className="flex gap-2 items-center flex-wrap">
+          <b>Следующий раунд через {seconds}</b>
+          {seated && <Button onClick={leave}>Выйти из партии</Button>}
+        </div>
+      )}
+    </Dialog>
+  );
+}
+function App() {
+  const { view: v, connected, name } = useTable();
+  const [modal, open] = useState("");
+  const close = () => open("");
+  const seated = !!v?.players.some((p) => p.id === v.me && !p.left);
+  const playing = v?.phase === "playing";
+  const confirm = modal === "reset" || modal === "leave";
+  useEffect(() => {
+    if (v?.phase === "lobby" || v?.phase === "over") open("");
+  }, [v?.phase]);
+  return (
+    <T.Provider>
+      <Sunset />
+      <Toaster position="top-center" theme="dark" />
+      <header>
+        <span className="logo">Бридж</span>
+        {v && v.phase !== "lobby" && (
+          <span className="round">Раунд {v.round}</span>
+        )}
+        <nav>
+          {name && (
+            <span
+              role="status"
+              className={"dot " + (connected ? "live" : "")}
+              aria-label={connected ? "В сети" : "Переподключаемся…"}
+            />
+          )}
+          {name && (
+            <Tooltip text="Изменить имя">
+              <Button aria-label="Изменить имя" onClick={() => open("name")}>
+                <span>{name}</span>
+                <PencilSimple />
+              </Button>
+            </Tooltip>
+          )}
+          {v && (
+            <Button
+              className="chatbtn"
+              aria-label="Чат"
+              onClick={() => open("chat")}
+            >
+              <ChatsCircle />
+            </Button>
+          )}
+          <Button aria-label="Правила" onClick={() => open("rules")}>
+            <BookOpen />
+            <span>Правила</span>
+          </Button>
+          {seated && (
+            <Tooltip text="Сбросить стол">
+              <Button aria-label="Сбросить стол" onClick={() => open("reset")}>
+                <ArrowCounterClockwise />
+              </Button>
+            </Tooltip>
+          )}
+          {playing && seated && (
+            <Tooltip text="Выйти из партии">
+              <Button
+                aria-label="Выйти из партии"
+                onClick={() => open("leave")}
+              >
+                <SignOut />
+              </Button>
+            </Tooltip>
+          )}
+        </nav>
+      </header>
+      <main className={playing ? "playing" : ""}>
+        <div className="felt" aria-hidden>
+          <div>♠　♥　♣　♦</div>
+        </div>
+        {!name ? (
+          <div className="panel welcome">
+            <h1>Бридж</h1>
+            <p className="caption">Карточный клуб · 2–4 игрока</p>
+            <Name done={close} />
+          </div>
+        ) : !v ? (
+          <p className="welcome">Подключаемся…</p>
+        ) : (
+          <>
+            <aside className="panel">
+              <Chat v={v} />
+            </aside>
+            {v.phase === "lobby" ? (
+              <Lobby v={v} seated={seated} />
+            ) : playing ? (
+              <Board
+                connected={connected}
+                key={v.round + "-" + v.actor}
+                v={v}
+              />
+            ) : (
+              <Results v={v} seated={seated} leave={() => open("leave")} />
+            )}
+          </>
+        )}
+      </main>
+      {modal === "chat" && v && (
+        <Dialog title="Сообщения" sheet close={close}>
+          <Chat v={v} />
+        </Dialog>
+      )}
+      {modal === "rules" && (
+        <Dialog title="Как играть" close={close}>
+          <Rules />
+        </Dialog>
+      )}
+      {modal === "name" && (
+        <Dialog title="Изменить имя" close={close}>
+          <Name done={close} />
+        </Dialog>
+      )}
+      {confirm && (
+        <Dialog
+          title={modal === "reset" ? "Сбросить стол?" : "Выйти из партии?"}
+          close={close}
+        >
+          <p className="mb-5">
+            {modal === "reset"
+              ? "Партия и чат исчезнут для всех."
+              : "Вернуться можно будет только в следующей партии."}
+          </p>
+          <div className="flex gap-3">
+            <Button onClick={close}>Отмена</Button>
+            <Button
+              tone="pink"
+              onClick={() => {
+                act(modal === "reset" ? "reset" : "leave");
+                close();
+              }}
+            >
+              Подтвердить
+            </Button>
+          </div>
+        </Dialog>
+      )}
+    </T.Provider>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
