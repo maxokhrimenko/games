@@ -15,7 +15,6 @@ import type { DominoView as View } from "../../shared/protocol.ts";
 import { Button, Dialog, Input, Tooltip } from "../ui/index.tsx";
 import { Avatar, plural } from "../board.tsx";
 import { Chat } from "../chat.tsx";
-import { Sunset } from "../Sunset.tsx";
 import { Bone } from "./Bone.tsx";
 import { bounds, layout, tileKey } from "./layout.ts";
 import { act, play, rename, send, useTable } from "./store.ts";
@@ -434,7 +433,6 @@ function App() {
   }, [v?.phase]);
   return (
     <T.Provider>
-      <Sunset />
       <Toaster position="top-center" theme="dark" />
       <header>
         <a className="logo" href="/" title="Все игры">

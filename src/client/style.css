@@ -120,7 +120,7 @@ button:disabled {
 .city {
   height: 30%;
   bottom: 70%;
-  animation: drift 27s ease-in-out infinite alternate;
+  animation: drift 27s var(--clock, 0s) ease-in-out infinite alternate;
 }
 .sea {
   height: 70%;
@@ -131,7 +131,7 @@ button:disabled {
 }
 .palms {
   height: 100%;
-  animation: drift 14s ease-in-out alternate-reverse infinite;
+  animation: drift 14s var(--clock, 0s) ease-in-out alternate-reverse infinite;
 }
 @keyframes drift {
   from {
@@ -1837,27 +1837,30 @@ small {
     scale: 1.35;
   }
 }
-/* First paint: the scene and the panels come in on their own, quickly and once. */
-.sky {
+/* Layers, bottom up:
+   1. The scene (.sky in index.html): painted with the first frame, the same on every page. It comes in
+      only on the first page of the visit (.first); after that it never moves except its slow drift.
+   2. The header and the page content: change with the page. They fade out when leaving (.leaving)
+      and come in once while the page opens (.intro); later swaps inside a page do not replay it.
+   3. Dialogs and toasts: on top, with their own motion. */
+.first .sky {
   animation: fade 0.5s ease-out both;
 }
-.sun {
+.first .sun {
   animation: sunrise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.city {
+.first .city {
   animation:
     fade 0.6s 0.1s ease-out both,
-    drift 27s ease-in-out infinite alternate;
+    drift 27s var(--clock, 0s) ease-in-out infinite alternate;
 }
-.palms {
+.first .palms {
   animation:
     fade 0.6s 0.1s ease-out both,
-    drift 14s ease-in-out alternate-reverse infinite;
+    drift 14s var(--clock, 0s) ease-in-out alternate-reverse infinite;
 }
-.logo {
-  animation:
-    fade 0.5s 0.15s ease-out both,
-    neon 7s infinite;
+.intro header {
+  animation: fade 0.3s ease-out both;
 }
 .hub h1 {
   animation:
