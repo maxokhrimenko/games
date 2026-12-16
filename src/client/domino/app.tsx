@@ -466,7 +466,8 @@ function App() {
           )}
         </nav>
       </header>
-      <main className={"dom" + (v && v.phase !== "lobby" ? " playing" : "")}>
+      <main className={v && v.phase !== "lobby" ? "dom playing" : ""}>
+        {!(v && v.phase !== "lobby") && <div className="felt square" aria-hidden />}
         {!me ? (
           <div className="panel welcome">
             <h1>Домино</h1>
