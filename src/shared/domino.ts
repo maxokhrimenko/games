@@ -115,9 +115,10 @@ export function nextRound(g: Game, rng = Math.random) {
     g.last = { id: g.starter, text: "начинает раунд " + g.round, points: 0, after: [] };
     return;
   }
-  // Otherwise the lowest double opens; with no doubles dealt, the lowest tile.
+  // Otherwise the lowest double opens; with no doubles dealt, the lowest tile. 0-0 never opens.
   const [tile, id] = active(g)
     .flatMap((p) => g.hands[p.id].map((t) => [t, p.id] as const))
+    .filter(([t]) => t !== "0-0")
     .sort(([a], [b]) => opening(a) - opening(b))[0];
   g.turn = id;
   place(g, id, tile, "right");
@@ -150,7 +151,7 @@ export function ends(g: Board) {
 }
 // Where a tile fits; any tile fits an empty table.
 export function fits(g: Board, tile: string): Arm[] {
-  if (!g.line.length) return ["right"];
+  if (!g.line.length) return tile === "0-0" ? [] : ["right"];
   const [a, b] = halves(tile);
   return ends(g)
     .filter((e) => e.value === a || e.value === b)
