@@ -55,27 +55,38 @@ export function Dialog({
   children,
   close,
   sheet = false,
+  open = false,
 }: {
   title: string;
   children: ReactNode;
   close?: () => void;
   sheet?: boolean;
+  // No backdrop and no focus trap: the table and your hand stay visible.
+  open?: boolean;
 }) {
   return (
     <D.Root
       open
+      modal={!open}
       onOpenChange={(open) => {
         if (!open) close?.();
       }}
     >
       <D.Portal>
-        <D.Overlay className="animate-in fade-in fixed inset-0 z-40 bg-[#080524a8] backdrop-blur-sm" />
+        {!open && (
+          <D.Overlay className="animate-in fade-in fixed inset-0 z-40 bg-[#080524a8] backdrop-blur-sm" />
+        )}
         <D.Content
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             if (!close) e.preventDefault();
           }}
-          className={clsx("panel modal", sheet ? "sheet animate-in fade-in" : "rise")}
+          onInteractOutside={open ? (e) => e.preventDefault() : undefined}
+          className={clsx(
+            "panel modal",
+            sheet ? "sheet animate-in fade-in" : "rise",
+            open && "open",
+          )}
         >
           <D.Title className="pr-9 font-display text-[26px] leading-tight">
             {title}
