@@ -6,6 +6,27 @@
 <meta name="theme-color" content="#150e2e">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Игры</title>
+<style>
+/* Loader shown before the app's code arrives and between pages. */
+.boot{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:22px;
+  background:radial-gradient(ellipse at 50% 35%,#3a1d5c,#150e2e 70%);color:#ffd891;
+  font:600 13px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.boot-deck{position:relative;width:64px;height:92px}
+.boot-deck i{position:absolute;inset:0;border-radius:6px;border:3px solid #f6efe3;
+  background:repeating-linear-gradient(45deg,#ffffff1c 0 2px,transparent 2px 7px),
+    repeating-linear-gradient(-45deg,#ffffff1c 0 2px,transparent 2px 7px),
+    radial-gradient(circle at 50% 40%,#9a1844,#5e0d2a 80%);
+  box-shadow:0 6px 14px #07042199;animation:boot-shuffle 1.4s cubic-bezier(.5,0,.3,1) infinite}
+.boot-deck i:before{content:"";position:absolute;inset:4px;border:1px solid #ffd27a99;border-radius:3px}
+.boot-deck i:nth-child(2){animation-delay:.15s}
+.boot-deck i:nth-child(3){animation-delay:.3s}
+.boot span{animation:boot-blink 1.4s ease-in-out infinite}
+@keyframes boot-shuffle{0%,100%{translate:0;rotate:0deg}30%{translate:-46px 4px;rotate:-14deg}60%{translate:46px 4px;rotate:14deg}}
+@keyframes boot-blink{50%{opacity:.45}}
+.boot.leaving{animation:boot-in .2s ease-out both}
+@keyframes boot-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.boot *{animation:none!important}}
+</style>
 </head>
-<body style="margin:0;background:#150e2e"><div id="root"></div><script type="module" src="/src/client/entry.ts"></script></body>
+<body style="margin:0;background:#150e2e"><div id="root"><div class="boot"><div class="boot-deck"><i></i><i></i><i></i></div><span>Раскладываем стол…</span></div></div><script type="module" src="/src/client/entry.ts"></script></body>
 </html>
