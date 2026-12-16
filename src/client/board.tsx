@@ -410,7 +410,7 @@ export function Board({
                   <b>{v.names[id]}</b>
                   <small>
                     {count} {plural(count, "карта", "карты", "карт")} · {score}{" "}
-                    оч.{!v.online.includes(id) && <> · <Offline remaining={v.disconnectIn[id]} /></>}
+                    оч.{v.disconnectIn[id] !== undefined && <> · <Offline remaining={v.disconnectIn[id]} /></>}
                   </small>
                 </div>
               </div>

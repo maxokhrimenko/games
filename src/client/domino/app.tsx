@@ -253,7 +253,7 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
             />
           ))}
         {v.last && v.last.points > 0 && lastKey !== openedWith.current && (
-          <span key={v.last.id + v.last.tile + v.round} className="points">
+          <span key={lastKey} className="points">
             +{v.last.points}
           </span>
         )}
