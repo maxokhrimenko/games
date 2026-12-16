@@ -16,6 +16,9 @@ export class Table {
   };
   private away = new Map<string, { timer: NodeJS.Timeout; until: number }>();
 
+  nextRound() {
+    E.nextRound(this.game);
+  }
   reconnect(id: string) {
     clearTimeout(this.away.get(id)?.timer);
     this.away.delete(id);

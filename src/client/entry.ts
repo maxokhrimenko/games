@@ -9,6 +9,9 @@ const page = location.pathname.replace(/\/+$/, "") || "/";
 if (page === "/bridge") {
   document.title = "Бридж · Игры";
   import("./main.tsx");
+} else if (page === "/domino") {
+  document.title = "Домино · Игры";
+  import("./domino/app.tsx");
 } else import("./home.tsx");
 
 // Moving between games reloads the page: let the current one fade out first.
