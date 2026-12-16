@@ -90,7 +90,7 @@ function DominoSoon() {
           <Domino a={1} b={4} />
         </span>
         <h1>Домино</h1>
-        <p className="caption">Стол готовится — скоро здесь можно будет сыграть</p>
+        <p className="caption">Стол готовится — скоро сыграем</p>
         <a className="back-link" href="/">
           <ArrowLeft weight="bold" /> Все игры
         </a>
