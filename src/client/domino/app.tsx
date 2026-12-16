@@ -77,7 +77,23 @@ function Name({ done }: { done: () => void }) {
     </form>
   );
 }
-function Lobby({ v, seated, busy }: { v: View; seated: boolean; busy?: string }) {
+function Lobby({ v, seated, busy }: { v?: View; seated: boolean; busy?: string }) {
+  if (!v)
+    return (
+      <div className="lobby panel skeleton" role="status" aria-label="Подключаемся к столу">
+        <h1>Домино</h1>
+        <p className="caption">2–4 игрока · до {D.WIN} очков</p>
+        <div className="places">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i}>
+              <i className="seat" />
+              <i className="line short" />
+            </div>
+          ))}
+        </div>
+        <i className="line button" />
+      </div>
+    );
   return (
     <div className="lobby panel">
       <h1>Домино</h1>
@@ -474,40 +490,28 @@ function App() {
             <p className="caption">Кости · 2–4 игрока</p>
             <Name done={close} />
           </div>
-        ) : !v ? (
-          <>
-            <aside className="panel skeleton" aria-hidden>
-              <i className="line short" />
-              <i className="line" />
-              <i className="line" />
-            </aside>
-            <div className="lobby panel skeleton" role="status" aria-label="Подключаемся к столу">
-              <h1>Домино</h1>
-              <p className="caption">2–4 игрока · до {D.WIN} очков</p>
-              <div className="places">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i}>
-                    <i className="seat" />
-                    <i className="line short" />
-                  </div>
-                ))}
-              </div>
-              <i className="line button" />
-            </div>
-          </>
         ) : (
           <>
-            <aside className="panel">
-              <TableChat v={v} />
+            {/* The same elements before and after the table arrives, so the entrance plays once. */}
+            <aside className={v ? "panel" : "panel skeleton"} aria-hidden={!v || undefined}>
+              {v ? (
+                <TableChat v={v} />
+              ) : (
+                <>
+                  <i className="line short" />
+                  <i className="line" />
+                  <i className="line" />
+                </>
+              )}
             </aside>
-            {v.phase === "lobby" ? (
+            {!v || v.phase === "lobby" ? (
               <Lobby v={v} seated={seated} busy={busy} />
             ) : (
               <section className="dtable">
                 <Board v={v} connected={connected} finish={() => open("finish")} />
               </section>
             )}
-            {(v.phase === "roundEnd" || v.phase === "over") && (
+            {v && (v.phase === "roundEnd" || v.phase === "over") && (
               <Results v={v} seated={seated} leave={() => open("leave")} busy={busy} />
             )}
           </>

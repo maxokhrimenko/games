@@ -1873,6 +1873,10 @@ small {
 .intro main > .welcome {
   animation-delay: 0.18s;
 }
+/* The skeleton does not move: it shows up quietly, and only if the table is slow to come. */
+.intro main > .skeleton {
+  animation: fade 0.3s 0.3s ease-out both;
+}
 @keyframes fade {
   from {
     opacity: 0;
