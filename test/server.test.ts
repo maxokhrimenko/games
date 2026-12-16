@@ -19,7 +19,8 @@ it("два соединения видят одну раздачу, играют
     await once(socket, "open");
     let view: View;
     socket.on("message", (raw) => {
-      view = JSON.parse(raw.toString());
+      const msg = JSON.parse(raw.toString());
+      if (msg.t !== "ping") view = msg;
     });
     const send = (msg: object) => socket.send(JSON.stringify(msg));
     send({ t: "hello", pid, name });

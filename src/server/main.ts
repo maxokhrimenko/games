@@ -56,6 +56,7 @@ export function attach(server: Server) {
       else {
         waiting.add(client);
         client.ping();
+        client.send('{"t":"ping"}');
       }
     }
   }, 25000);
@@ -66,8 +67,12 @@ export function attach(server: Server) {
       if (!table.nextAt) {
         table.nextAt = Date.now() + 3000;
         roundTimer = setTimeout(() => {
-          nextRound(table.game);
-          broadcast();
+          try {
+            nextRound(table.game);
+            broadcast();
+          } catch (error) {
+            console.error(error);
+          }
         }, 3000);
       }
     } else {
@@ -137,7 +142,11 @@ export function attach(server: Server) {
           setTimeout(() => {
             skipTimers.delete(id);
             if (table.seated(id)) table.skippable.add(id);
-            broadcast();
+            try {
+              broadcast();
+            } catch (error) {
+              console.error(error);
+            }
           }, 60000),
         );
       }
@@ -151,4 +160,7 @@ export function attach(server: Server) {
     ws.close();
   });
 }
-if (import.meta.main) serve().listen(Number(process.env.PORT ?? 8080));
+if (import.meta.main) {
+  serve().listen(Number(process.env.PORT ?? 8080));
+  process.on("SIGTERM", () => process.exit(0));
+}

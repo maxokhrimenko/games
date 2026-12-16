@@ -2,7 +2,12 @@ import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { Action, Message, View } from "../shared/protocol.ts";
 
-const pid = localStorage.pid ?? (localStorage.pid = crypto.randomUUID());
+const uuid = () =>
+  "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+    (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16),
+  );
+const pid = localStorage.pid ?? (localStorage.pid = uuid());
+let heard = Date.now();
 let state: { view?: View; connected: boolean; name: string } = {
   connected: false,
   name: localStorage.name || "",
@@ -27,9 +32,15 @@ function connect() {
       location.host +
       "/ws",
   );
-  socket.onopen = () => send({ t: "hello", pid, name: state.name });
+  socket.onopen = () => {
+    heard = Date.now();
+    send({ t: "hello", pid, name: state.name });
+  };
   socket.onmessage = (event) => {
-    const msg: View | { t: "error"; msg: string } = JSON.parse(event.data);
+    heard = Date.now();
+    const msg: View | { t: "error"; msg: string } | { t: "ping" } =
+      JSON.parse(event.data);
+    if (msg.t === "ping") return;
     if (msg.t === "error") return toast.error(msg.msg);
     delay = 500;
     update({ view: msg, connected: true });
@@ -40,6 +51,23 @@ function connect() {
     delay = Math.min(delay * 2, 5000);
   };
 }
+// The server talks at least every 25 s; silence means a dead socket the browser has not noticed.
+function reconnect() {
+  if (!socket) return;
+  socket.onclose = null;
+  socket.close();
+  update({ connected: false });
+  connect();
+}
+function checkAlive() {
+  if (socket?.readyState === WebSocket.OPEN && Date.now() - heard > 60000)
+    reconnect();
+}
+setInterval(checkAlive, 10000);
+addEventListener("online", reconnect);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkAlive();
+});
 export function rename(name: string) {
   localStorage.name = name;
   update({ name });

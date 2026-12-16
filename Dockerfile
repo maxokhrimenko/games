@@ -9,6 +9,7 @@ FROM node:24.16.0-bookworm-slim@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c57
 WORKDIR /app
 COPY --from=builder /app/prod/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
+COPY package.json ./
 COPY src/server ./src/server
 COPY src/shared ./src/shared
 USER node

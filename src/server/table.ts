@@ -41,6 +41,7 @@ export class Table {
       chat: this.chat,
       canSkip: this.canSkip,
       nextIn: Math.max(0, this.nextAt - Date.now()),
+      eights: board.choice === "eight" ? pending!.group.length : 0,
     };
   }
   act(me: string, msg: Action) {

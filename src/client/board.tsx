@@ -167,6 +167,9 @@ export function Board({ v, connected }: { v: View; connected: boolean }) {
   const play = connected && canAct(v, v.actor);
   const mine = v.actor === v.turn;
   const bridge = mine && v.bridge;
+  const seats = v.players.filter((p) => !p.left).map((p) => p.id);
+  const at = seats.indexOf(v.actor);
+  const targets = [...seats.slice(at + 1), ...seats.slice(0, at)];
   const hand = v.hand
     .slice()
     .sort(
@@ -357,7 +360,8 @@ export function Board({ v, connected }: { v: View; connected: boolean }) {
         <div className="self">Ты смотришь партию</div>
       )}
       {mine && v.choice === "jack" && (
-        <Dialog title="Выбери масть">
+        <Dialog title="Заказываешь масть">
+          <p>Следующий должен положить эту масть или валета.</p>
           <div className="flex justify-evenly">
             {suits.map((s) => (
               <Button
@@ -375,21 +379,22 @@ export function Board({ v, connected }: { v: View; connected: boolean }) {
         </Dialog>
       )}
       {mine && v.choice === "eight" && (
-        <Dialog title="На кого восьмёрки?">
-          <div className="flex gap-3">
+        <Dialog title={v.eights + " восьмёрки — на кого?"}>
+          <div className="flex flex-wrap gap-3">
             <Button
               tone="gold"
               onClick={() => send({ t: "act", a: "eight", mode: "one" })}
             >
-              На одного
+              На одного: {v.names[targets[0]]} +{2 * v.eights}
             </Button>
             <Button
               tone="mint"
               onClick={() => send({ t: "act", a: "eight", mode: "split" })}
             >
-              Разбить
+              Разбить: {targets.slice(0, v.eights).map((id) => v.names[id]).join(", ")} по +2
             </Button>
           </div>
+          <p>Все, на кого пришлась восьмёрка, пропускают ход.</p>
         </Dialog>
       )}
     </>

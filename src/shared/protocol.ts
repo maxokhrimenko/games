@@ -50,4 +50,5 @@ export type View = Board & {
   chat: { id: string; name: string; text: string }[];
   canSkip: boolean;
   nextIn: number;
+  eights: number;
 };

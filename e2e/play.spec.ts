@@ -10,7 +10,6 @@ await mkdir(dir, { recursive: true });
 const url = process.env.GAME_URL ?? "http://localhost:8080";
 const browser = await chromium.launch();
 const players: { page: Page; view: View }[] = [];
-const latencies: number[] = [];
 const errors: string[] = [];
 async function until(done: () => boolean) {
   const end = Date.now() + 6000;
@@ -29,20 +28,10 @@ async function join(name: string) {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("websocket", (socket) => {
     if (!socket.url().endsWith("/ws")) return;
-    let sent = 0;
-    socket.on("framesent", ({ payload }) => {
-      if (JSON.parse(String(payload)).t === "act") sent = performance.now();
-    });
     socket.on("framereceived", ({ payload }) => {
       const v = JSON.parse(String(payload));
       if (v.t === "error") errors.push(v.msg);
-      else {
-        player.view = v;
-        if (sent) {
-          latencies.push(performance.now() - sent);
-          sent = 0;
-        }
-      }
+      else if (v.t === "view") player.view = v;
     });
   });
   await page.addInitScript(() => {
@@ -182,16 +171,7 @@ try {
   }
   assert(moves <= 800);
   assert.deepEqual(errors, []);
-  latencies.sort((a, b) => a - b);
-  console.log({
-    moves,
-    jacks,
-    rounds,
-    actions: latencies.length,
-    median: latencies[Math.floor(latencies.length / 2)],
-    p95: latencies[Math.floor(latencies.length * 0.95)],
-    max: latencies.at(-1),
-  });
+  console.log({ moves, jacks, rounds });
 } finally {
   await browser.close();
 }
