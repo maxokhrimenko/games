@@ -16,20 +16,22 @@ import { Board, Avatar, Mini, ActionText } from "./board.tsx";
 import { act, send, rename, useTable } from "./store.ts";
 import { Chat } from "./chat.tsx";
 
+// The chat, and under it, in a bubble of its own, the last move.
 function TableChat({ v }: { v: View }) {
   return (
-    <Chat
-      chat={v.chat}
-      me={v.me}
-      enabled={!!v.players.length}
-      send={(text) => send({ t: "chat", text })}
-    >
+    <>
+      <Chat
+        chat={v.chat}
+        me={v.me}
+        enabled={!!v.players.length}
+        send={(text) => send({ t: "chat", text })}
+      />
       {v.last && (
-        <p className="last">
-          {v.names[v.last.id]} <ActionText text={v.last.text} />
+        <p className="last" key={v.last.id + v.last.text}>
+          <b>{v.names[v.last.id]}</b> <ActionText text={v.last.text} />
         </p>
       )}
-    </Chat>
+    </>
   );
 }
 function Name({ done }: { done: () => void }) {
