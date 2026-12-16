@@ -1,5 +1,5 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { ChatsCircle, PaperPlaneRight } from "@phosphor-icons/react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ChatTeardropText, ChatsCircle, PaperPlaneRight } from "@phosphor-icons/react";
 import { Button, Input } from "./ui/index.tsx";
 
 // Reactions: a message that is exactly one of these plays its effect in the chat.
@@ -13,8 +13,29 @@ const reactions: Record<string, { move: string; bit: string; arc: [number, numbe
   "🤯": { move: "burst", bit: "💥", arc: [0, 315], count: 8 },
   "🐢": { move: "crawl", bit: "💨", arc: [170, 190], count: 3 },
   "🍀": { move: "spin", bit: "✨", arc: [0, 315], count: 8 },
+  "🤬": { move: "rage", bit: "💢", arc: [200, 340], count: 5 },
+  "😡": { move: "pulse", bit: "💨", arc: [170, 370], count: 3 },
+  "😤": { move: "shake", bit: "💨", arc: [160, 200], count: 3 },
+  "👊": { move: "punch", bit: "💥", arc: [0, 315], count: 6 },
+  "🖕": { move: "boing", bit: "😈", arc: [225, 315], count: 3 },
+  "💩": { move: "drop", bit: "🪰", arc: [200, 340], count: 3 },
 };
-const phrases = ["Лови пачку 😈", "Ну ты жук 🪲", "Ходи уже 🐢", "Везёт же 🍀", "Ой всё 🙄", "ГГ 🤝"];
+const phrases = [
+  "Лови пачку 😈",
+  "Ну ты жук 🪲",
+  "Ходи уже 🐢",
+  "Везёт же 🍀",
+  "Ой всё 🙄",
+  "ГГ 🤝",
+  "Крыса! 🐀",
+  "Это было подло 😤",
+  "Я тебе это припомню 🤬",
+  "Ща будет больно 👊",
+  "Держи, не обляпайся 💩",
+  "Ты труп 💀",
+  "Сам такой 😡",
+  "Не плачь 😭",
+];
 
 // The table's chat; `children` goes under the messages (the last move).
 export function Chat({
@@ -35,6 +56,7 @@ export function Chat({
   const pinned = useRef(true);
   // Messages already there when the chat opened stay still; only new ones play.
   const seen = useRef(recent?.n ?? 0);
+  const [phrasesOpen, setPhrasesOpen] = useState(false);
   useEffect(() => {
     const el = box.current!;
     if (pinned.current || recent?.id === me) el.scrollTop = el.scrollHeight;
@@ -94,7 +116,20 @@ export function Chat({
         )}
       </div>
       {children}
-      <div className="quick">
+      {phrasesOpen ? (
+        <div className="phrases">
+          {phrases.map((p) => (
+            <button
+              key={p}
+              type="button"
+              disabled={!enabled}
+              onClick={() => send(p) && setPhrasesOpen(false)}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      ) : (
         <div className="reacts">
           {Object.keys(reactions).map((e) => (
             <button key={e} type="button" className="emoji" disabled={!enabled} onClick={() => send(e)}>
@@ -102,14 +137,7 @@ export function Chat({
             </button>
           ))}
         </div>
-        <div className="phrases">
-          {phrases.map((p) => (
-            <button key={p} type="button" disabled={!enabled} onClick={() => send(p)}>
-              {p}
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -117,6 +145,15 @@ export function Chat({
           if (input.value.trim() && send(input.value.trim())) input.value = "";
         }}
       >
+        <Button
+          type="button"
+          aria-label="Фразы"
+          aria-pressed={phrasesOpen}
+          className="p-2 phrasebtn"
+          onClick={() => setPhrasesOpen(!phrasesOpen)}
+        >
+          <ChatTeardropText weight={phrasesOpen ? "fill" : "regular"} size={20} />
+        </Button>
         <Input
           aria-label="Сообщение"
           name="message"
