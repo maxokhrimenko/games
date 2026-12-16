@@ -11,7 +11,7 @@ function table(hand: string[], top = "9H") {
   g.deck = ["10S", "10H", "10D", "10C", "AS", "AC", "AD", "AH"];
   return g;
 }
-it("36 уникальных карт, случайный старт, по пять с учётом сброса, затем лидер", () => {
+it("36 unique cards, a random start, five each counting the discard, then the leader", () => {
   const g = E.createLobby();
   E.join(g, "a");
   expect(() => E.startGame(g)).toThrow();
@@ -37,7 +37,7 @@ it.each([
   [0.4, "7C", "b", 25],
   [0.44, "8C", "a", 24],
   [0.88, "JD", "b", 26],
-] as const)("стартовая раздача %s, карта %s", (seed, first, turn, deck) => {
+] as const)("opening deal %s, card %s", (seed, first, turn, deck) => {
   const g = E.createLobby();
   E.join(g, "a");
   E.join(g, "b");
@@ -49,7 +49,7 @@ it.each([
   expect(g.choice).toBe(first === "JD" ? "jack" : null);
   expect(g.deck).toHaveLength(deck);
 });
-it("докинуть к первой можно только такой же ранг, первая входит в эффект", () => {
+it("only the same rank can join the first card, and the first card counts toward the effect", () => {
   const g = table(["7D", "9H"], "7H");
   g.opening = "7H";
   expect(() => E.play(g, "a", ["9H"])).toThrow();
@@ -58,13 +58,13 @@ it("докинуть к первой можно только такой же р�
   expect(g.hands.b.length).toBe(3);
   expect(g.turn).toBe("b");
 });
-it("пас на первом валете требует масть", () => {
+it("passing on a first jack asks for a suit", () => {
   const g = table(["9D"], "JS");
   g.opening = "JS";
   E.pass(g, "a");
   expect(g.choice).toBe("jack");
 });
-it("масть или ранг, подходящая карта первой, эффект только верхней дамы", () => {
+it("suit or rank, the matching card goes first, only the top queen has an effect", () => {
   const g = table(["QS", "QH", "9C"]);
   expect(E.matches(g, "9C")).toBe(true);
   expect(() => E.play(g, "a", ["QS"])).toThrow();
@@ -77,7 +77,7 @@ it("масть или ранг, подходящая карта первой, э
   E.play(h, "a", ["QS", "QH"]);
   expect(h.hands.b).toHaveLength(1);
 });
-it("добор при наличии хода, только один, потом пас или игра", () => {
+it("drawing with a move available: once only, then pass or play", () => {
   const g = table(["9C"]);
   expect(() => E.pass(g, "a")).toThrow();
   E.draw(g, "a");
@@ -87,7 +87,7 @@ it("добор при наличии хода, только один, потом
   E.draw(g, "b");
   expect(g.turn).toBe("c");
 });
-it("шестёрку кроет сам даже с пустой рукой, добор без лимита", () => {
+it("a six is covered by its player even with an empty hand, drawing without limit", () => {
   const g = table(["6H"]);
   E.play(g, "a", ["6H"]);
   expect(() => E.pass(g, "a")).toThrow();
@@ -97,7 +97,7 @@ it("шестёрку кроет сам даже с пустой рукой, до
   E.play(g, "a", ["AH"]);
   expect(g.turn).toBe("c");
 });
-it.each(["one", "split"] as const)("восьмёрки %s", (mode) => {
+it.each(["one", "split"] as const)("eights %s", (mode) => {
   const g = table(["8H", "8S", "9C"]);
   E.play(g, "a", ["8H", "8S"]);
   E.chooseEight(g, "a", mode);
@@ -105,7 +105,7 @@ it.each(["one", "split"] as const)("восьмёрки %s", (mode) => {
     mode === "one" ? [5, 1, "c"] : [3, 3, "d"],
   );
 });
-it("два туза пропускают двух соперников", () => {
+it("two aces skip two opponents", () => {
   const g = table(["AH", "AS", "9C"]);
   E.play(g, "a", ["AH", "AS"]);
   expect(g.turn).toBe("d");
@@ -116,7 +116,7 @@ it.each([
   [4, ["a", "b", "c"], "a"],
   [3, ["a", "b", "c", "d"], "a"],
 ] as const)(
-  "%i туза при игроках %j: сыгравший не считается, ход у %s",
+  "%i aces with players %j: the player who played them is not counted, %s moves next",
   (aces, seats, turn) => {
     const cards = ["AH", "AS", "AD", "AC"].slice(0, aces);
     const g = table([...cards, "9C"]);
@@ -126,7 +126,7 @@ it.each([
     expect(g.turn).toBe(turn);
   },
 );
-it("ничья, когда у нескольких одинаковый минимум", () => {
+it("a draw when several players share the lowest score", () => {
   const g = table(["9C"]);
   g.players.forEach((p, i) => (p.score = [10, 0, 60, 120][i]));
   g.hands.d.push("KH");
@@ -134,21 +134,21 @@ it("ничья, когда у нескольких одинаковый мини
   expect(g.phase).toBe("over");
   expect(g.winners).toEqual(["a", "b"]);
 });
-it("Бридж валетами не даёт минуса", () => {
+it("Bridge on jacks gives no minus", () => {
   const g = table(["JC"]);
   g.pile = ["JH", "JS", "JD"];
   E.play(g, "a", ["JC"]);
   E.bridgeDecision(g, "a", true);
   expect(g.result?.rows.find((r) => r.id === "a")?.delta).toBe(0);
 });
-it("валет на любую, после заказа действует новая масть", () => {
+it("a jack goes on anything; after the call the new suit applies", () => {
   const g = table(["JS", "9C"]);
   E.play(g, "a", ["JS"]);
   E.chooseSuit(g, "a", "D");
   expect(E.matches(g, "KD")).toBe(true);
   expect(E.matches(g, "KH")).toBe(false);
 });
-it("выход валетами без заказа, по минус 20", () => {
+it("going out on jacks without a call, minus 20 each", () => {
   const g = table(["JS", "JC"]);
   E.play(g, "a", g.hands.a);
   expect(g.choice).toBeNull();
@@ -159,7 +159,7 @@ it.each([
   ["8", "one"],
   ["8", "split"],
   ["Q", "one"],
-] as const)("Бридж %s %s раздаёт карты пачки до подсчёта", (r, mode) => {
+] as const)("Bridge %s %s hands out the pack's cards before scoring", (r, mode) => {
   const g = table([r + "H", r + "S", "JD"], r + "C");
   g.pile.unshift(r + "D");
   E.play(g, "a", [r + "H", r + "S"]);
@@ -177,7 +177,7 @@ it.each([
     }[r + mode],
   );
 });
-it("последняя Д♠ с «Бриджем» — следующий берёт пять", () => {
+it("a last Q♠ with Bridge makes the next player take five", () => {
   const g = table(["QS"], "QC");
   g.pile = ["QD", "QH", "QC"];
   E.play(g, "a", ["QS"]);
@@ -185,7 +185,7 @@ it("последняя Д♠ с «Бриджем» — следующий бер
   expect(g.hands.b).toHaveLength(6);
   expect(g.result).toMatchObject({ winner: "a", kind: "bridge" });
 });
-it("отказ от Бриджа сохраняет разбивку", () => {
+it("declining Bridge keeps the split", () => {
   const g = table(["8H", "8S", "JD"], "8C");
   g.pile.unshift("8D");
   E.play(g, "a", ["8H", "8S"]);
@@ -193,7 +193,7 @@ it("отказ от Бриджа сохраняет разбивку", () => {
   E.bridgeDecision(g, "a", false);
   expect([g.hands.b.length, g.hands.c.length, g.turn]).toEqual([3, 3, "d"]);
 });
-it("последняя семёрка даёт взятку до подсчёта, 125 обнуляется, выше — конец", () => {
+it("a last seven makes the next player draw before scoring; 125 resets, above ends the game", () => {
   expect(
     E.points(["AH", "KH", "QH", "QS", "10H", "JH", "9H", "8H", "7H", "6H"]),
   ).toBe(115);
@@ -205,7 +205,7 @@ it("последняя семёрка даёт взятку до подсчёт�
   expect(g.losers).toEqual(["c"]);
   expect(g.phase).toBe("over");
 });
-it("переворот сохраняет верхнюю, использует rng и даёт +20", () => {
+it("a reshuffle keeps the top card, uses the rng and gives +20", () => {
   const g = table(["9C"]);
   g.deck = [];
   g.pile.unshift("JS", "JC", "JD");
@@ -214,7 +214,7 @@ it("переворот сохраняет верхнюю, использует r
   expect(g.hands.a).toEqual(["9C", "JS"]);
   expect(g.players[0].score).toBe(20);
 });
-it("вышедшие пропускаются и не возвращаются с новой партией", () => {
+it("players who left are skipped and do not come back with a new game", () => {
   const g = table(["JS", "9C"]);
   E.play(g, "a", ["JS"]);
   E.leave(g, "a");
@@ -229,7 +229,7 @@ it.each([
   [115, 0, "roundEnd"],
   [120, 130, "over"],
   [120, 135, "over"],
-] as const)("граница счёта %i → %i", (initial, total, phase) => {
+] as const)("score boundary %i → %i", (initial, total, phase) => {
   const g = table(["9C"]);
   g.players[1].score = initial;
   if (total === 135) g.hands.b = ["AC"];
@@ -237,14 +237,14 @@ it.each([
   expect(g.phase).toBe(phase);
   expect(g.players[1].score).toBe(total);
 });
-it("одновременный выход не меняет победителя и оставляет возможность начать заново", () => {
+it("leaving at the same time does not change the winner and still allows a new game", () => {
   const g = table(["9C"]);
   for (const id of ["c", "d", "a", "b"]) E.leave(g, id);
   expect(g.winners).toEqual(["b"]);
   expect(E.newGame(g).players).toHaveLength(1);
 });
 it.each([true, false])(
-  "уход получателя восьмёрок не возвращает их сыгравшему, решение принято %s",
+  "when the eights' recipient leaves, they do not return to the player, decision made %s",
   (decided) => {
     const g = table(["8S", "8H"], "8C");
     E.leave(g, "d");
@@ -257,7 +257,7 @@ it.each([true, false])(
     expect(g.result?.winner).toBe("a");
   },
 );
-it("все достигшие 130 проигрывают одновременно", () => {
+it("everyone who reaches 130 loses at once", () => {
   const g = table(["9C"]);
   g.players.forEach((p) => (p.score = 120));
   g.hands.a.push("KH");
@@ -267,7 +267,7 @@ it("все достигшие 130 проигрывают одновременн�
   expect(g.losers).toEqual(["a", "b", "c", "d"]);
   expect(g.winners).toEqual([]);
 });
-it("при короткой колоде сообщается фактическая взятка", () => {
+it("with a short deck the actual number drawn is reported", () => {
   const g = table(["QS", "7S"], "9S");
   g.deck = [];
   E.play(g, "a", ["QS"]);

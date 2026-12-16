@@ -242,7 +242,7 @@ export function bridgeDecision(
 ) {
   if (g.turn !== id || !g.bridge) throw Error("Бридж сейчас нельзя");
   g.bridge = false;
-  // «Бридж» ends the round, but the pack's 7 / 8 / Q♠ still hand out cards first.
+  // Calling Bridge ends the round, but the pack's 7 / 8 / Q♠ still hand out cards first.
   if (g.pending) resolve(g, rng, call);
   else if (call) endRound(g, id, "bridge");
 }

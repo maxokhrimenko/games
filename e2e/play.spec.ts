@@ -75,8 +75,8 @@ async function photos(page: Page) {
   }
 }
 try {
-  await join("Луна");
-  await join("Скай");
+  await join("Luna");
+  await join("Sky");
   const first = players[0].page;
   await first
     .getByRole("complementary")

@@ -5,7 +5,7 @@ import { serve } from "../src/server/main.ts";
 import type { View } from "../src/shared/protocol.ts";
 import { Table } from "../src/server/table.ts";
 
-it("два соединения видят одну раздачу, играют валета и возвращаются на место", async () => {
+it("two connections see one deal, play a jack and return to their seat", async () => {
   const server = serve().listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
@@ -35,8 +35,8 @@ it("два соединения видят одну раздачу, играют
     };
   }
   try {
-    const a = await connect("Луна");
-    const b = await connect("Солнце");
+    const a = await connect("Luna");
+    const b = await connect("Sol");
     async function both(client: typeof a, action: string, fields = {}) {
       const replies = sockets.map((s) => once(s, "message"));
       client.send({ t: "act", a: action, ...fields });
@@ -93,7 +93,7 @@ it("два соединения видят одну раздачу, играют
     await once(b.socket, "message");
     expect(b.view.disconnectIn[a.view.me]).toBeGreaterThan(299_000);
     vi.advanceTimersByTime(299_999);
-    const back = await connect("Луна", a.pid);
+    const back = await connect("Luna", a.pid);
     vi.advanceTimersByTime(1);
     expect(back.view.disconnectIn).toEqual({});
     expect(back.view.hand).toEqual(a.view.hand);
@@ -106,7 +106,7 @@ it("два соединения видят одну раздачу, играют
   }
 });
 
-it("тестовые игроки доступны только в dev и не занимают стол без человека", () => {
+it("test players exist only in dev and do not hold the table without a human", () => {
   const t = new Table();
   t.act("a", { t: "act", a: "join" });
   try {
@@ -130,7 +130,7 @@ function startTable(...ids: string[]) {
   return table;
 }
 
-it("добор под шестёрку скрыт до хода даже при перевороте и переподключении", () => {
+it("a draw to cover a six stays hidden until the move, even across a reshuffle and a reconnect", () => {
   const t = startTable("a", "b", "c");
   Object.assign(t.game, {
     turn: "a",
@@ -164,7 +164,7 @@ it("добор под шестёрку скрыт до хода даже при 
   expect(after.players[0].score).toBe(20);
 });
 
-it("вышедший может начать новую партию, даже если победитель закрыл браузер", () => {
+it("a player who left can start a new game even if the winner closed the browser", () => {
   const t = startTable("max", "friend");
   t.game.players[1].score = 55;
   t.act("max", { t: "act", a: "leave" });
@@ -178,7 +178,7 @@ it("вышедший может начать новую партию, даже �
   expect(t.game.phase).toBe("playing");
 });
 
-it("отключения исключают по очереди только через пять минут, два участника продолжают", () => {
+it("disconnected players are dropped one by one only after five minutes; two players continue", () => {
   vi.useFakeTimers();
   try {
     const t = startTable("a", "b", "c", "d");
@@ -204,7 +204,7 @@ it("отключения исключают по очереди только ч�
   }
 });
 
-it("быстрое завершение разрешено только единственному участнику онлайн", () => {
+it("finishing early is allowed only to the last player online", () => {
   const t = startTable("a", "b", "c");
   const finish = { t: "act", a: "finish" } as const;
   t.disconnect("b", vi.fn());
@@ -219,7 +219,7 @@ it("быстрое завершение разрешено только един
   expect(t.game.phase).toBe("over");
 });
 
-it("уход всех освобождает стол, старый таймер не затрагивает новое место", () => {
+it("when everyone leaves the table is freed; an old timer does not touch a new seat", () => {
   vi.useFakeTimers();
   try {
     const t = startTable("a", "b");
@@ -241,7 +241,7 @@ it("уход всех освобождает стол, старый таймер
   }
 });
 
-it("досрочное завершение не применяет отложенные восьмёрки отключившегося игрока", () => {
+it("finishing early does not apply a disconnected player's pending eights", () => {
   const t = startTable("a", "b", "c");
   Object.assign(t.game, {
     turn: "c",
@@ -263,7 +263,7 @@ it("досрочное завершение не применяет отложе
   expect(t.game.players.map((p) => p.id)).toEqual(["a"]);
 });
 
-it("домино: двое садятся, раунд открывает наименьший дубль, ход идёт по кругу", async () => {
+it("dominoes: two players sit down, the lowest double opens the round, turns go around", async () => {
   const server = serve().listen(0, "127.0.0.1");
   await once(server, "listening");
   const { port } = server.address() as { port: number };
@@ -283,8 +283,8 @@ it("домино: двое садятся, раунд открывает наи�
   }
   const settle = () => new Promise((r) => setTimeout(r, 60));
   try {
-    const a = await connect("Луна");
-    const b = await connect("Солнце");
+    const a = await connect("Luna");
+    const b = await connect("Sol");
     a.send({ t: "act", a: "join" });
     b.send({ t: "act", a: "join" });
     await settle();
