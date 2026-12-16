@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { ChatsCircle, PaperPlaneRight } from "@phosphor-icons/react";
 import { Button, Input } from "./ui/index.tsx";
 
@@ -37,13 +37,24 @@ export function Chat({
         }}
       >
         {chat.length ? (
-          chat.map((m, i) => (
-            <p key={i}>
-              <b>{m.id === me ? "Ты" : m.name}</b> {m.text}
-            </p>
-          ))
+          chat.map((m, i) => {
+            const mine = m.id === me;
+            // A run of messages from one sender shows the name once.
+            const first = chat[i - 1]?.id !== m.id;
+            return (
+              <p
+                key={i}
+                className={mine ? "msg mine" : "msg"}
+                data-first={first || undefined}
+                style={mine ? undefined : ({ "--who": hue(m.id) } as CSSProperties)}
+              >
+                {first && !mine && <b>{m.name}</b>}
+                {m.text}
+              </p>
+            );
+          })
         ) : (
-          <p>Здесь можно переписываться до конца партии.</p>
+          <p className="empty">Здесь можно переписываться до конца партии.</p>
         )}
       </div>
       {children}
@@ -67,4 +78,11 @@ export function Chat({
       </form>
     </>
   );
+}
+
+// Each player keeps one colour in the chat: a hue from their id, away from my mint (140–200).
+function hue(id: string) {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 300;
+  return (h + 200) % 360;
 }

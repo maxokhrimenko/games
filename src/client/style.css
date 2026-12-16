@@ -391,7 +391,6 @@ h2 {
   font: 18px var(--font-display);
 }
 h2 svg,
-.messages b,
 .rules b {
   color: var(--color-mint);
 }
@@ -410,9 +409,43 @@ small {
   flex: 1;
   overflow: auto;
   font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
-.messages p {
-  margin-bottom: 10px;
+/* Chat bubbles: mine on the right in mint, the others on the left, each in their own colour. */
+.msg {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 6px 11px 7px;
+  border-radius: 14px;
+  background: hsl(var(--who) 45% 32% / 0.5);
+  border: 1px solid hsl(var(--who) 70% 65% / 0.28);
+  color: #f3efff;
+  line-height: 1.35;
+}
+.msg[data-first] {
+  margin-top: 7px;
+  border-top-left-radius: 4px;
+}
+.msg b {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 1px;
+  color: hsl(var(--who) 85% 74%);
+}
+.msg.mine {
+  align-self: flex-end;
+  background: #68f7df24;
+  border-color: #68f7df59;
+}
+.msg.mine[data-first] {
+  border-top-left-radius: 14px;
+  border-top-right-radius: 4px;
+}
+.messages .empty {
+  margin: auto 0;
+  text-align: center;
 }
 .last {
   font-size: 13px;
