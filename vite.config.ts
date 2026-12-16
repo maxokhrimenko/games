@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     tailwind(),
     {
-      name: "bridge",
+      name: "games",
       configureServer(server) {
         if (server.httpServer) attach(server.httpServer as Server);
       },

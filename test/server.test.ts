@@ -110,9 +110,9 @@ it("тестовые игроки доступны только в dev и не �
   const t = new Table();
   t.act("a", { t: "act", a: "join" });
   try {
-    vi.stubEnv("BRIDGE_DEV", "0");
+    vi.stubEnv("GAMES_DEV", "0");
     expect(() => t.act("a", { t: "act", a: "addTest" })).toThrow();
-    vi.stubEnv("BRIDGE_DEV", "1");
+    vi.stubEnv("GAMES_DEV", "1");
     t.act("a", { t: "act", a: "addTest" });
     t.act("a", { t: "act", a: "start" });
     t.act("a", { t: "act", a: "leave" });

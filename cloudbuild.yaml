@@ -30,7 +30,7 @@ steps:
       - --quiet
 
 substitutions:
-  _IMAGE: europe-west1-docker.pkg.dev/${PROJECT_ID}/bridge/bridge
+  _IMAGE: europe-west1-docker.pkg.dev/${PROJECT_ID}/games/games
 
 options:
   logging: CLOUD_LOGGING_ONLY

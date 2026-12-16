@@ -102,7 +102,7 @@ export class DominoTable {
       case "reset":
         return this.reset();
       case "addTest": {
-        if (process.env.BRIDGE_DEV !== "1") throw Error("Недоступно");
+        if (process.env.GAMES_DEV !== "1") throw Error("Недоступно");
         let n = 1;
         while (this.seated("test-" + n)) n++;
         D.join(g, "test-" + n);
