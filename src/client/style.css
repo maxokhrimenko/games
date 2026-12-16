@@ -1142,7 +1142,7 @@ small {
   width: max-content;
   margin: auto;
   gap: 0;
-  padding: 34px 18px 26px;
+  padding: 34px var(--fan-edge, 18px) 26px;
 }
 .fan button {
   cursor: pointer;
@@ -1678,7 +1678,7 @@ small {
     --fan: 0.43;
   }
   .fan {
-    padding: 26px 14px 14px;
+    padding: 26px var(--fan-edge, 14px) 14px;
   }
   .fan button[aria-pressed="true"] {
     translate: 0 -15px;
@@ -1879,7 +1879,7 @@ small {
     height: 13px;
   }
   .fan {
-    padding: 23px 14px 7px;
+    padding: 23px var(--fan-edge, 14px) 7px;
   }
   .fan button[aria-pressed="true"] {
     translate: 0 -12px;
@@ -1956,15 +1956,15 @@ small {
   align-items: center;
   justify-content: center;
 }
-.fan .card {
+.game .fan .card {
   --size: 86px;
   margin: 0 -16px;
 }
-.fan .card:nth-child(1) {
+.game .fan .card:nth-child(1) {
   rotate: -14deg;
   translate: 0 10px;
 }
-.fan .card:nth-child(3) {
+.game .fan .card:nth-child(3) {
   rotate: 14deg;
   translate: 0 10px;
 }
@@ -1974,7 +1974,7 @@ small {
 .game:hover .fan .card:nth-child(3) {
   rotate: 20deg;
 }
-.fan .card {
+.game .fan .card {
   transition: rotate 0.2s;
 }
 .about b {
@@ -2074,7 +2074,7 @@ small {
   .art {
     height: 116px;
   }
-  .fan .card {
+  .game .fan .card {
     --size: 68px;
   }
   .bones .domino {
