@@ -2,7 +2,6 @@ import { createRoot } from "react-dom/client";
 import { ArrowRight } from "@phosphor-icons/react";
 import type { Suit } from "../shared/engine.ts";
 import { Pip } from "./Pip.tsx";
-import { Sunset } from "./Sunset.tsx";
 import { Bone } from "./domino/Bone.tsx";
 
 function Card({ rank, s }: { rank: string; s: Suit }) {
@@ -59,7 +58,6 @@ function Games() {
 }
 createRoot(document.getElementById("root")!).render(
   <>
-    <Sunset />
     <header>
       <a className="logo" href="/">
         Игры

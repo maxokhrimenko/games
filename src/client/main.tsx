@@ -14,7 +14,6 @@ import type { View } from "../shared/protocol.ts";
 import { Button, Dialog, Input, Tooltip } from "./ui/index.tsx";
 import { Board, Avatar, Mini, ActionText } from "./board.tsx";
 import { act, send, rename, useTable } from "./store.ts";
-import { Sunset } from "./Sunset.tsx";
 import { Chat } from "./chat.tsx";
 
 function TableChat({ v }: { v: View }) {
@@ -348,7 +347,6 @@ function App() {
   }, [v?.phase]);
   return (
     <T.Provider>
-      <Sunset />
       <Toaster position="top-center" theme="dark" />
       <header>
         <a className="logo" href="/" title="Все игры">
