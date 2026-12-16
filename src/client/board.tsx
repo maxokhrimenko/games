@@ -150,6 +150,8 @@ function Status({ v, auto }: { v: View; auto: boolean }) {
     </>
   );
 }
+// Degrees each card in the hand leans further than its neighbour.
+const tilt = (count: number) => Math.min(5, 34 / count);
 // Squeeze the hand to fit the table; once the corners would hide, scroll it and show what is off-screen.
 function useRail(count: number) {
   const rail = useRef<HTMLDivElement>(null);
@@ -173,9 +175,14 @@ function useRail(count: number) {
       const card = fan.querySelector("button");
       if (!card) return;
       const size = card.offsetWidth;
-      const pad = parseFloat(getComputedStyle(fan).paddingLeft) * 2;
+      // The outer cards lean by up to `turn`; their corners stick out past their slot by this much.
+      const turn = (((count - 1) / 2) * tilt(count) * Math.PI) / 180;
+      const side = Math.ceil(
+        (size * Math.cos(turn) + card.offsetHeight * Math.sin(turn) - size) / 2 + 14,
+      );
+      fan.style.setProperty("--fan-edge", side + "px");
       const most = parseFloat(getComputedStyle(fan).getPropertyValue("--fan"));
-      const fits = (el!.clientWidth - pad - size) / Math.max(1, count - 1);
+      const fits = (el!.clientWidth - 2 * side - size) / Math.max(1, count - 1);
       step.current = Math.max(0.3 * size, Math.min(most * size, fits));
       fan.style.setProperty("--step", step.current + "px");
       edges();
@@ -564,7 +571,7 @@ export function Board({
                     className={play && !ok ? "dim" : ""}
                     style={
                       {
-                        "--angle": off * Math.min(5, 34 / hand.length) + "deg",
+                        "--angle": off * tilt(hand.length) + "deg",
                         "--lift":
                           Math.abs(off) * Math.min(5, 32 / hand.length) + "px",
                       } as CSSProperties
