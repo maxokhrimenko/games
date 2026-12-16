@@ -17,6 +17,7 @@ it("36 уникальных карт, случайный старт, по пят
   expect(() => E.startGame(g)).toThrow();
   E.join(g, "b");
   E.startGame(g, () => 0.8);
+  expect(g.opening).toBe("9D");
   expect(g.turn).toBe("b");
   expect(g.hands.b).toHaveLength(4);
   expect(g.hands.a).toHaveLength(5);
@@ -27,7 +28,26 @@ it("36 уникальных карт, случайный старт, по пят
   g.phase = "roundEnd";
   g.players[0].score = 40;
   E.nextRound(g, () => 0.9);
-  expect(g.turn).toBe("a");
+  expect(g.hands.a).toHaveLength(4);
+  expect(g.opening).toBeNull();
+  expect(g.turn).toBe("b");
+});
+it.each([
+  [0, "6H", "a", 26],
+  [0.4, "7C", "b", 25],
+  [0.44, "8C", "a", 24],
+  [0.88, "JD", "b", 26],
+] as const)("стартовая раздача %s, карта %s", (seed, first, turn, deck) => {
+  const g = E.createLobby();
+  E.join(g, "a");
+  E.join(g, "b");
+  E.startGame(g, () => seed);
+  expect(g.pile).toEqual([first]);
+  expect(g.opening).toBeNull();
+  expect(g.turn).toBe(turn);
+  expect(g.cover).toBe(first === "6H");
+  expect(g.choice).toBe(first === "JD" ? "jack" : null);
+  expect(g.deck).toHaveLength(deck);
 });
 it("докинуть к первой можно только такой же ранг, первая входит в эффект", () => {
   const g = table(["7D", "9H"], "7H");

@@ -18,8 +18,9 @@ const mime: Record<string, string> = {
 };
 export function serve() {
   const server = createServer((req, res) => {
-    const path = req.url!.split("?")[0];
-    const file = path === "/" ? "/index.html" : path;
+    const path = req.url!.split("?")[0].replace(/(.)\/$/, "$1");
+    // Every game is a page of the same app.
+    const file = ["/", "/bridge", "/domino"].includes(path) ? "/index.html" : path;
     const type = mime[extname(file)];
     if (!type || !/^\/[\w./-]+$/.test(file) || file.includes(".."))
       return res.writeHead(404).end();
@@ -41,7 +42,7 @@ export function serve() {
 export function attach(server: Server) {
   const ws = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   server.on("upgrade", (req, socket, head) => {
-    if (req.url === "/ws")
+    if (req.url === "/bridge/ws")
       ws.handleUpgrade(req, socket, head, (client) =>
         ws.emit("connection", client),
       );
@@ -62,7 +63,7 @@ export function attach(server: Server) {
   }, 25000);
   let roundTimer: NodeJS.Timeout;
   const acks = new Map<WebSocket, number>();
-  function broadcast() {
+  function broadcast(onlyActor?: string) {
     if (table.game.phase === "roundEnd") {
       if (!table.nextAt) {
         table.nextAt = Date.now() + 3000;
@@ -89,10 +90,12 @@ export function attach(server: Server) {
         delete table.names[id];
       }
     }
-    for (const [socket, id] of peers)
+    for (const [socket, id] of peers) {
+      if (onlyActor && table.actor(id) !== onlyActor) continue;
       socket.send(
         JSON.stringify({ ...table.view(id, online), ack: acks.get(socket) ?? 0 }),
       );
+    }
   }
   ws.on("connection", (client) => {
     client.on("pong", () => waiting.delete(client));
@@ -120,8 +123,9 @@ export function attach(server: Server) {
             table.chat.push({ id: me, name: table.names[me], text: msg.text });
             if (table.chat.length > 80) table.chat.shift();
           } else {
-            table.act(me, msg);
+            const onlyActor = table.act(me, msg);
             if (msg.seq !== undefined) acks.set(client, msg.seq);
+            if (onlyActor) return broadcast(onlyActor);
           }
         }
         broadcast();

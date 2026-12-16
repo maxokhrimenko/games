@@ -41,7 +41,7 @@ function connect() {
   socket = new WebSocket(
     (location.protocol === "https:" ? "wss://" : "ws://") +
       location.host +
-      "/ws",
+      "/bridge/ws",
   );
   socket.onopen = () => {
     heard = Date.now();

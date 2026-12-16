@@ -5,6 +5,15 @@ export class Table {
   chat: View["chat"] = [];
   names: View["names"] = {};
   nextAt = 0;
+  // Public values from before this turn's first private draw, also used on reconnect.
+  private beforeDraw?: {
+    id: string;
+    count: number;
+    deck: number;
+    score: number;
+    pile: string[];
+    last: View["last"];
+  };
   private away = new Map<string, { timer: NodeJS.Timeout; until: number }>();
 
   reconnect(id: string) {
@@ -14,7 +23,7 @@ export class Table {
 
   disconnect(id: string, broadcast: () => void) {
     if (!this.seated(id)) return;
-    const timeout = 60_000;
+    const timeout = 300_000;
     const timer = setTimeout(() => {
       // Keep the final standings intact while anyone still has a seat.
       if (this.game.phase === "over") {
@@ -38,12 +47,21 @@ export class Table {
 
   private leave(id: string) {
     this.reconnect(id);
+    const returned = this.game.hands[id]?.length ?? 0;
     E.leave(this.game, id);
+    if (this.beforeDraw) {
+      if (this.game.turn !== this.beforeDraw.id) this.beforeDraw = undefined;
+      else {
+        this.beforeDraw.deck += returned;
+        this.beforeDraw.last = this.game.last;
+      }
+    }
     if (this.game.players.every((p) => p.left || p.id.startsWith("test-")))
       this.reset();
   }
   reset(game = E.createLobby()) {
     this.game = game;
+    this.beforeDraw = undefined;
     this.chat = [];
     for (const id of this.away.keys()) this.reconnect(id);
   }
@@ -57,16 +75,27 @@ export class Table {
   view(me: string, online: string[]): Omit<View, "ack"> {
     const { deck, hands, pending, ...board } = this.game;
     const actor = this.actor(me);
+    const counts = Object.fromEntries(
+      Object.entries(hands).map(([id, h]) => [id, h.length]),
+    );
+    const mask = this.beforeDraw?.id === actor ? undefined : this.beforeDraw;
+    if (mask) {
+      counts[mask.id] = mask.count;
+      board.last = mask.last;
+      board.pile = mask.pile;
+      board.drawn = board.stuck = false;
+      board.players = board.players.map((p) =>
+        p.id === mask.id ? { ...p, score: mask.score } : p,
+      );
+    }
     return {
       ...board,
       t: "view",
       me,
       actor,
       hand: hands[actor] ?? [],
-      counts: Object.fromEntries(
-        Object.entries(hands).map(([id, h]) => [id, h.length]),
-      ),
-      deck: deck.length,
+      counts,
+      deck: mask?.deck ?? deck.length,
       online,
       names: Object.fromEntries(
         board.players.map(({ id }) => [id, this.names[id]]),
@@ -99,12 +128,28 @@ export class Table {
         return E.unjoin(g, me);
       case "start":
         return E.startGame(g);
+      case "draw": {
+        const before = this.beforeDraw ?? {
+          id,
+          count: g.hands[id]?.length ?? 0,
+          deck: g.deck.length,
+          score: g.players.find((p) => p.id === id)!.score,
+          pile: g.pile,
+          last: g.last,
+        };
+        // A forced run under a six takes one request regardless of its length.
+        do {
+          E.draw(g, id);
+        } while (g.cover && !g.hands[id].some((c) => E.matches(g, c)));
+        this.beforeDraw = g.turn === id ? before : undefined;
+        return this.beforeDraw?.id;
+      }
       case "play":
-        return E.play(g, id, msg.cards);
-      case "draw":
-        return E.draw(g, id);
       case "pass":
-        return E.pass(g, id);
+        if (msg.a === "play") E.play(g, id, msg.cards);
+        else E.pass(g, id);
+        this.beforeDraw = undefined;
+        return;
       case "suit":
         return E.chooseSuit(g, id, msg.s);
       case "eight":
@@ -119,6 +164,7 @@ export class Table {
           throw Error("Соперник вернулся или партия уже завершена");
         for (const p of others) this.reconnect(p.id);
         E.finishAlone(g, me);
+        this.beforeDraw = undefined;
         return;
       }
       case "reset":

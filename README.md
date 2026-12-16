@@ -2,7 +2,7 @@
 
 Карточная игра для 2–4 человек в браузере за одним столом на закате.
 
-**Играть:** https://bridge.maxomen.com
+**Играть:** https://games.maxomen.com — выбор игры; Бридж — https://games.maxomen.com/bridge, Домино — скоро.
 
 ![Игровой стол Бриджа](.github/table.png)
 

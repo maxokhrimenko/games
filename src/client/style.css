@@ -1642,3 +1642,196 @@ small {
     transition: none !important;
   }
 }
+/* Games home and pages of games to come */
+.hub {
+  position: relative;
+  min-height: calc(100dvh - var(--bar));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--gap) 6dvh;
+  text-align: center;
+}
+.hub > .caption {
+  margin-bottom: 36px;
+}
+.games {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 340px));
+  gap: 28px;
+}
+.game {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 30px 24px 26px;
+  transition:
+    translate 0.15s,
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.game:hover {
+  translate: 0 -6px;
+  border-color: #ffd36e88;
+  box-shadow: 0 26px 50px #050210cc;
+}
+.art {
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fan .card {
+  --size: 86px;
+  margin: 0 -16px;
+}
+.fan .card:nth-child(1) {
+  rotate: -14deg;
+  translate: 0 10px;
+}
+.fan .card:nth-child(3) {
+  rotate: 14deg;
+  translate: 0 10px;
+}
+.game:hover .fan .card:nth-child(1) {
+  rotate: -20deg;
+}
+.game:hover .fan .card:nth-child(3) {
+  rotate: 20deg;
+}
+.fan .card {
+  transition: rotate 0.2s;
+}
+.about b {
+  display: block;
+  font: 28px var(--font-display);
+}
+.about small {
+  margin-top: 4px;
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 24px;
+  border-radius: 12px;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font: 15px var(--font-display);
+  text-transform: uppercase;
+  box-shadow: 0 5px 0 #b8862e;
+}
+.soon .go {
+  background: #0e081acc;
+  color: #ffffff80;
+  border: 1px dashed #ffffff40;
+  box-shadow: none;
+}
+.domino {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  width: 58px;
+  height: 116px;
+  margin: 0 7px;
+  padding: 5px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #fffdf6, #ece4d4);
+  box-shadow:
+    inset 0 0 0 1px #cfc2ab,
+    0 4px 0 #b9afc9,
+    0 12px 20px #05021499;
+}
+.domino:after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: #16161e40;
+}
+.domino:before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 4px);
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9a94e;
+  box-shadow: inset 0 -1px 1px #6b3c12;
+  z-index: 1;
+}
+.half {
+  flex: 1;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: 4px;
+}
+.half i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.half i.on {
+  background: #16161e;
+  box-shadow: inset 0 1px 1px #000a;
+}
+.bones .domino:nth-child(1) {
+  rotate: -10deg;
+}
+.bones .domino:nth-child(2) {
+  rotate: 8deg;
+  translate: 0 8px;
+}
+.bones .domino:nth-child(3) {
+  rotate: -4deg;
+}
+.soon-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 480px;
+}
+.soon-page .art {
+  margin-bottom: 12px;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  border: 1px solid #ffffff40;
+  font: 15px var(--font-display);
+}
+@media (max-width: 740px) {
+  .games {
+    grid-template-columns: minmax(0, 360px);
+    gap: 18px;
+  }
+  .game {
+    padding: 22px 18px;
+    gap: 12px;
+  }
+  .art {
+    height: 116px;
+  }
+  .fan .card {
+    --size: 68px;
+  }
+  .domino {
+    width: 46px;
+    height: 92px;
+  }
+  .half i {
+    width: 7px;
+    height: 7px;
+  }
+}

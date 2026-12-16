@@ -13,7 +13,7 @@ it("два соединения видят одну раздачу, играют
   const sockets: WebSocket[] = [];
   async function connect(name: string, pid = crypto.randomUUID()) {
     const socket = new WebSocket(
-      "ws://127.0.0.1:" + (address as { port: number }).port + "/ws",
+      "ws://127.0.0.1:" + (address as { port: number }).port + "/bridge/ws",
     );
     sockets.push(socket);
     await once(socket, "open");
@@ -45,10 +45,11 @@ it("два соединения видят одну раздачу, играют
     await both(a, "join");
     await both(b, "join");
     vi.spyOn(Math, "random").mockReturnValue(0.18);
-    await both(a, "start");
+    await both(a, "start", { seq: 7 });
     vi.restoreAllMocks();
     expect(a.view.pile).toEqual(["10S"]);
-    expect(a.view.turn).toBe(a.view.me);
+    expect(a.view.opening).toBeNull();
+    expect(a.view.turn).toBe(b.view.me);
     expect(b.view).toMatchObject({
       turn: a.view.turn,
       pile: a.view.pile,
@@ -65,11 +66,23 @@ it("два соединения видят одну раздачу, играют
       expect(raw).not.toContain(other.pid);
       for (const c of other.view.hand) expect(raw).not.toContain('"' + c + '"');
     }
-    await both(a, "pass", { seq: 7 });
     expect(a.view.ack).toBe(7);
     expect(b.view.ack).toBe(0);
+    const publicView = a.view;
+    const received = vi.fn();
+    a.socket.on("message", received);
+    b.send({ t: "act", a: "draw", seq: 1 });
+    await once(b.socket, "message");
+    expect(b.view.hand).toHaveLength(6);
+    expect(b.view.ack).toBe(1);
+    const replies = sockets.map((s) => once(s, "message"));
+    a.send({ t: "chat", text: "Привет" });
+    await Promise.all(replies);
+    expect(received).toHaveBeenCalledTimes(1);
+    expect(a.view).toEqual({ ...publicView, chat: b.view.chat });
     const then = performance.now();
     await both(b, "play", { cards: ["JH"] });
+    expect(a.view.deck).toBe(25);
     expect(a.view.choice).toBe("jack");
     await both(b, "suit", { s: "D" });
     expect(performance.now() - then).toBeLessThan(500);
@@ -78,8 +91,8 @@ it("два соединения видят одну раздачу, играют
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     a.socket.close();
     await once(b.socket, "message");
-    expect(b.view.disconnectIn[a.view.me]).toBeGreaterThan(59000);
-    vi.advanceTimersByTime(59999);
+    expect(b.view.disconnectIn[a.view.me]).toBeGreaterThan(299_000);
+    vi.advanceTimersByTime(299_999);
     const back = await connect("Луна", a.pid);
     vi.advanceTimersByTime(1);
     expect(back.view.disconnectIn).toEqual({});
@@ -117,6 +130,40 @@ function startTable(...ids: string[]) {
   return table;
 }
 
+it("добор под шестёрку скрыт до хода даже при перевороте и переподключении", () => {
+  const t = startTable("a", "b", "c");
+  Object.assign(t.game, {
+    turn: "a",
+    opening: null,
+    cover: true,
+    choice: null,
+    pending: null,
+    pile: ["KH", "6H"],
+    suit: "H",
+    hands: { a: ["9S"], b: ["9C"], c: ["9D"] },
+    deck: ["7C", "8D"],
+  });
+  const before = structuredClone(t.view("b", []));
+  t.act("a", { t: "act", a: "draw" });
+  expect(t.view("a", []).hand).toEqual(["9S", "8D", "7C", "KH"]);
+  expect(t.game.players[0].score).toBe(20);
+  t.disconnect("b", vi.fn());
+  t.reconnect("b");
+  expect(t.view("b", [])).toEqual(before);
+  expect(t.view("spectator", []).counts.a).toBe(1);
+  t.act("c", { t: "act", a: "leave" });
+  expect(t.view("b", []).deck).toBe(3);
+  t.act("a", { t: "act", a: "draw" });
+  expect(t.view("b", []).counts.a).toBe(1);
+  expect(() => t.act("a", { t: "act", a: "pass" })).toThrow();
+  expect(t.view("b", []).deck).toBe(3);
+  t.act("a", { t: "act", a: "play", cards: ["KH"] });
+  const after = t.view("b", []);
+  expect(after.counts.a).toBe(4);
+  expect(after.deck).toBe(0);
+  expect(after.players[0].score).toBe(20);
+});
+
 it("вышедший может начать новую партию, даже если победитель закрыл браузер", () => {
   const t = startTable("max", "friend");
   t.game.players[1].score = 55;
@@ -131,7 +178,7 @@ it("вышедший может начать новую партию, даже �
   expect(t.game.phase).toBe("playing");
 });
 
-it("отключения исключают по очереди только через минуту, два участника продолжают", () => {
+it("отключения исключают по очереди только через пять минут, два участника продолжают", () => {
   vi.useFakeTimers();
   try {
     const t = startTable("a", "b", "c", "d");
@@ -139,7 +186,7 @@ it("отключения исключают по очереди только ч�
     t.disconnect("b", vi.fn());
     vi.advanceTimersByTime(1000);
     t.disconnect("c", vi.fn());
-    vi.advanceTimersByTime(58999);
+    vi.advanceTimersByTime(298_999);
     expect(t.game.players.every((p) => !p.left)).toBe(true);
     vi.advanceTimersByTime(1);
     expect(t.game.phase).toBe("playing");
@@ -178,16 +225,16 @@ it("уход всех освобождает стол, старый таймер
     const t = startTable("a", "b");
     t.disconnect("a", vi.fn());
     t.disconnect("b", vi.fn());
-    vi.advanceTimersByTime(60000);
+    vi.advanceTimersByTime(300_000);
     expect(t.game.phase).toBe("lobby");
     expect(t.game.players).toEqual([]);
     t.act("a", { t: "act", a: "join" });
     t.act("b", { t: "act", a: "join" });
     t.disconnect("a", vi.fn());
-    vi.advanceTimersByTime(59999);
+    vi.advanceTimersByTime(299_999);
     t.reconnect("a");
     t.disconnect("b", vi.fn());
-    vi.advanceTimersByTime(60000);
+    vi.advanceTimersByTime(300_000);
     expect(t.game.players.map((p) => p.id)).toEqual(["a"]);
   } finally {
     vi.useRealTimers();

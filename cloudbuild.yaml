@@ -15,7 +15,7 @@ steps:
     args:
       - run
       - deploy
-      - bridge
+      - games
       - --image=${_IMAGE}:${SHORT_SHA}
       - --region=europe-west1
       - --allow-unauthenticated
