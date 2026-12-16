@@ -242,8 +242,9 @@ export function bridgeDecision(
 ) {
   if (g.turn !== id || !g.bridge) throw Error("Бридж сейчас нельзя");
   g.bridge = false;
-  if (call) endRound(g, id, "bridge");
-  else if (g.pending) resolve(g, rng);
+  // «Бридж» ends the round, but the pack's 7 / 8 / Q♠ still hand out cards first.
+  if (g.pending) resolve(g, rng, call);
+  else if (call) endRound(g, id, "bridge");
 }
 function drawN(g: Game, id: string, count: number, rng: () => number) {
   for (let i = 0; i < count; i++) {
@@ -257,7 +258,7 @@ function drawN(g: Game, id: string, count: number, rng: () => number) {
   }
   return count;
 }
-function resolve(g: Game, rng: () => number) {
+function resolve(g: Game, rng: () => number, call = false) {
   const id = g.turn!;
   const { group, mode } = g.pending!;
   const top = group.at(-1)!;
@@ -292,7 +293,8 @@ function resolve(g: Game, rng: () => number) {
     g.last = { id: next(g, step), text: "пропускает ход" };
     to = next(g, step + 1);
   }
-  if (!g.hands[id].length) endRound(g, id, "out");
+  if (call) endRound(g, id, "bridge");
+  else if (!g.hands[id].length) endRound(g, id, "out");
   else advance(g, to);
 }
 export function draw(g: Game, id: string, rng = Math.random) {
