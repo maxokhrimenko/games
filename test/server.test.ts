@@ -65,7 +65,9 @@ it("два соединения видят одну раздачу, играют
       expect(raw).not.toContain(other.pid);
       for (const c of other.view.hand) expect(raw).not.toContain('"' + c + '"');
     }
-    await both(a, "pass");
+    await both(a, "pass", { seq: 7 });
+    expect(a.view.ack).toBe(7);
+    expect(b.view.ack).toBe(0);
     const then = performance.now();
     await both(b, "play", { cards: ["JH"] });
     expect(a.view.choice).toBe("jack");

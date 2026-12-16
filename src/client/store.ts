@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import * as E from "../shared/engine.ts";
 import type { Action, Message, View } from "../shared/protocol.ts";
 
 const uuid = () =>
@@ -8,19 +9,21 @@ const uuid = () =>
   );
 const pid = localStorage.pid ?? (localStorage.pid = uuid());
 let heard = Date.now();
-// view = the server's view with our last action applied locally; server = the server's own.
+// server = the server's own view; view = that view with our not yet confirmed actions applied.
 let state: {
   view?: View;
   server?: View;
-  busy: boolean;
   connected: boolean;
   name: string;
 } = {
-  busy: false,
   connected: false,
   name: localStorage.name || "",
 };
 let socket: WebSocket;
+let seq = 0;
+let unconfirmed: Action[] = [];
+const replay = (server?: View) =>
+  unconfirmed.reduce((v, msg) => v && (predict(v, msg) ?? v), server);
 let delay = 500;
 const listeners = new Set<() => void>();
 function subscribe(fn: () => void) {
@@ -50,14 +53,17 @@ function connect() {
       JSON.parse(event.data);
     if (msg.t === "ping") return;
     if (msg.t === "error") {
-      update({ view: state.server, busy: false });
+      unconfirmed = [];
+      update({ view: state.server });
       return toast.error(msg.msg);
     }
     delay = 500;
-    update({ view: msg, server: msg, busy: false, connected: true });
+    unconfirmed = unconfirmed.filter((a) => a.seq! > msg.ack);
+    update({ view: replay(msg), server: msg, connected: true });
   };
   socket.onclose = () => {
-    update({ view: state.server, busy: false, connected: false });
+    unconfirmed = [];
+    update({ view: state.server, connected: false });
     setTimeout(connect, delay);
     delay = Math.min(delay * 2, 5000);
   };
@@ -67,7 +73,8 @@ function reconnect() {
   if (!socket) return;
   socket.onclose = null;
   socket.close();
-  update({ view: state.server, busy: false, connected: false });
+  unconfirmed = [];
+  update({ view: state.server, connected: false });
   connect();
 }
 function checkAlive() {
@@ -95,33 +102,60 @@ export function send(msg: Message) {
     return false;
   }
   if (msg.t === "act" && state.view?.phase === "playing") {
-    if (state.busy) return false;
-    update({ view: predict(state.view, msg), busy: true });
+    msg = { ...msg, seq: ++seq };
+    unconfirmed.push(msg);
+    update({ view: predict(state.view, msg) ?? state.view });
   }
   socket.send(JSON.stringify(msg));
   return true;
 }
-// Show the obvious part of our own move at once; the server's view replaces it a round trip later.
-function predict(v: View, msg: Action): View {
-  switch (msg.a) {
-    case "play":
-      return {
-        ...v,
-        hand: v.hand.filter((c) => !msg.cards.includes(c)),
-        pile: [...v.pile, ...msg.cards],
-        counts: { ...v.counts, [v.actor]: v.hand.length - msg.cards.length },
-        opening: null,
-        drawn: false,
-      };
-    case "suit":
-      return { ...v, suit: msg.s, choice: null };
-    case "eight":
-      return { ...v, choice: null };
-    case "bridge":
-      return msg.call ? v : { ...v, bridge: false };
-    default:
-      return v;
+// Run our own move through the same rules engine the server uses, so the table answers at once.
+// Hidden cards (other hands, the deck, what we draw) are "?" until the server's view arrives.
+function predict(v: View, msg: Action): View | undefined {
+  if (msg.a === "draw")
+    return {
+      ...v,
+      hand: [...v.hand, "?"],
+      deck: Math.max(0, v.deck - 1),
+      counts: { ...v.counts, [v.actor]: v.hand.length + 1 },
+      drawn: true,
+    };
+  const hide = (n: number) => Array<string>(n).fill("?");
+  const { t, me, actor, hand, counts, deck, online, names, chat, canSkip, nextIn, eights, ack, ...board } = v;
+  const g: E.Game = {
+    ...structuredClone(board),
+    hands: Object.fromEntries(
+      Object.entries(counts).map(([id, n]) => [id, id === actor ? [...hand] : hide(n)]),
+    ),
+    deck: hide(deck),
+    pending:
+      v.choice === "eight"
+        ? { group: v.pile.slice(-eights) }
+        : v.choice === "jack"
+          ? { group: v.pile.slice(-1) }
+          : null,
+  };
+  try {
+    if (msg.a === "play") E.play(g, actor, msg.cards, () => 0);
+    else if (msg.a === "pass") E.pass(g, actor, () => 0);
+    else if (msg.a === "suit") E.chooseSuit(g, actor, msg.s, () => 0);
+    else if (msg.a === "eight") E.chooseEight(g, actor, msg.mode, () => 0);
+    else if (msg.a === "bridge" && !msg.call) return { ...v, bridge: false };
+    else return;
+  } catch {
+    return;
   }
+  if (g.phase !== "playing") return;
+  const { hands, deck: rest, pending, ...next } = g;
+  return {
+    ...v,
+    ...next,
+    hand: hands[actor],
+    counts: Object.fromEntries(Object.entries(hands).map(([id, h]) => [id, h.length])),
+    deck: rest.length,
+    canSkip: false,
+    eights: next.choice === "eight" ? pending!.group.length : 0,
+  };
 }
 export const act = (
   a: Exclude<Action["a"], "skip" | "play" | "eight" | "suit" | "bridge">,

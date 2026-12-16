@@ -56,7 +56,7 @@ async function action(page: Page, label: RegExp) {
   const previous = players.map((p) => p.view);
   await page.getByRole("button", { name: label }).click();
   await until(() => players.every((p, i) => p.view !== previous[i]));
-  const publicState = ({ hand, actor, me, nextIn, ...v }: View) => v;
+  const publicState = ({ hand, actor, me, nextIn, ack, ...v }: View) => v;
   assert.deepEqual(publicState(players[0].view), publicState(players[1].view));
 }
 async function photos(page: Page) {
@@ -166,7 +166,11 @@ try {
         }
         await action(page, /положить/i);
       } else if (v.opening || v.drawn || v.stuck) await action(page, /^пас$/i);
-      else await action(page, /взять/i);
+      else {
+        // Nothing to play: the client draws by itself.
+        const previous = players.map((p) => p.view);
+        await until(() => players.every((p, i) => p.view !== previous[i]));
+      }
     }
   }
   assert(moves <= 800);
