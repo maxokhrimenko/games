@@ -2441,3 +2441,23 @@ main.dom {
     translate: 0 -6px;
   }
 }
+/* Choices without a backdrop stay small on a short screen, so the hand below stays visible. */
+@media (orientation: landscape) and (max-height: 650px) {
+  .modal.open {
+    top: 10px;
+    translate: -50% 0;
+    width: min(calc(100% - 24px), 560px);
+  }
+  .modal.open > p {
+    display: none;
+  }
+  .modal.open .suits button {
+    aspect-ratio: auto;
+    height: 58px;
+    flex-direction: row;
+    gap: 8px;
+  }
+  .modal.open .suits .pip {
+    width: 24px;
+  }
+}

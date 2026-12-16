@@ -592,7 +592,7 @@ export function Board({
         <div className="self">Ты смотришь партию</div>
       )}
       {mine && v.choice === "jack" && (
-        <Dialog title="Заказываешь масть">
+        <Dialog title="Заказываешь масть" open>
           <p>Следующий кладёт эту масть или валета.</p>
           <div className="suits">
             {suits.map((s) => (
@@ -611,7 +611,7 @@ export function Board({
         </Dialog>
       )}
       {mine && v.choice === "eight" && (
-        <Dialog title={v.eights + " восьмёрки — на кого?"}>
+        <Dialog title={v.eights + " восьмёрки — на кого?"} open>
           <p>Все, на кого пришлась восьмёрка, пропускают ход.</p>
           <div className="options">
             <Button
