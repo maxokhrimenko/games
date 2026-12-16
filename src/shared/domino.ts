@@ -196,11 +196,23 @@ export function place(g: Board & { hands: Game["hands"] }, id: string, tile: str
       (t, i) => i > 0 && i < g.line.length - 1 && isDouble(t),
     );
 }
-export function play(g: Game, id: string, tile: string, arm: Arm) {
+// A move is one tile, or two doubles on two ends at once: scored once, after both.
+export function play(g: Game, id: string, tile: string, arm: Arm, then?: { tile: string; arm: Arm }) {
   if (g.phase !== "playing") throw Error("Раунд не идёт");
   if (g.turn !== id) throw Error("Сейчас не твой ход");
+  const say = (t: string) => t.replace("-", ":");
+  if (!then) {
+    place(g, id, tile, arm);
+    return finishMove(g, id, tile, "ставит " + say(tile));
+  }
+  if (!isDouble(tile) || !isDouble(then.tile)) throw Error("Две кости за ход — только два дубля");
+  // Both must go down, or neither: try them on a copy first.
+  const probe = structuredClone(g);
+  place(probe, id, tile, arm);
+  place(probe, id, then.tile, then.arm);
   place(g, id, tile, arm);
-  finishMove(g, id, tile, "ставит " + tile.replace("-", ":"));
+  place(g, id, then.tile, then.arm);
+  finishMove(g, id, then.tile, "ставит " + say(tile) + " и " + say(then.tile));
 }
 // What the table scores right now: the sum of the ends when it is a multiple of 5.
 export function points(g: Board) {

@@ -177,6 +177,13 @@ function Seat({ v, id }: { v: View; id: string }) {
     </div>
   );
 }
+// The table and our hand as they would be with a tile put down.
+function after(v: View, m: { tile: string; arm: D.Arm }): View {
+  const g = { ...structuredClone(v), hands: { [v.actor]: [...v.hand] } };
+  D.place(g, v.actor, m.tile, m.arm);
+  const { hands, ...rest } = g;
+  return { ...rest, hand: hands[v.actor] };
+}
 // Pixel size of an element, kept up to date.
 function useSize<E extends HTMLElement>() {
   const ref = useRef<E>(null);
@@ -194,6 +201,10 @@ function useSize<E extends HTMLElement>() {
 function Board({ v, connected, finish }: { v: View; connected: boolean; finish: () => void }) {
   const [felt, size] = useSize<HTMLDivElement>();
   const [picked, setPicked] = useState<string | null>(null);
+  // A first double waiting on the table while a second one may follow in the same move.
+  const [pending, setPending] = useState<{ tile: string; arm: D.Arm } | null>(null);
+  // Once the move is sent the double is in the view itself, not in our hand any more.
+  const b = useMemo(() => (pending && v.hand.includes(pending.tile) ? after(v, pending) : v), [v, pending]);
   const myTurn = v.phase === "playing" && v.turn === v.actor;
   const mine = connected && myTurn;
   // The "+N" of the move that was already on the table when the board opened is not news.
@@ -201,7 +212,7 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
   const openedWith = useRef(lastKey);
   // Round the shape so a small resize does not re-flow the tiles.
   const aspect = Math.round((size.w / size.h) * 4) / 4;
-  const { placed, targets } = useMemo(() => layout(v, aspect), [v.line, v.up, v.down, v.spinner, v.origin, aspect]);
+  const { placed, targets } = useMemo(() => layout(b, aspect), [b.line, b.up, b.down, b.spinner, b.origin, aspect]);
   const box = bounds(placed, targets);
   // Fit the layout into the felt; a short line keeps a comfortable tile size.
   const pad = 1.2;
@@ -216,11 +227,26 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
     "--u": unit + "px",
     transform: `translate(${size.w / 2 + (x - cx) * unit - unit / 2}px, ${size.h / 2 + (y - cy) * unit - unit}px) rotate(${angle - 90}deg)`,
   });
-  const arms = picked && mine ? D.fits(v, picked) : [];
-  useEffect(() => setPicked(null), [v.turn, v.line.length, v.up.length, v.down.length]);
+  const arms = picked && mine ? D.fits(b, picked) : [];
+  useEffect(() => {
+    setPicked(null);
+    setPending(null);
+  }, [v.turn, v.line.length, v.up.length, v.down.length]);
+  // Can this tile go down now? With a double waiting, only a second double can.
+  const usable = (t: string) => mine && (!pending || D.isDouble(t)) && D.fits(b, t).length > 0;
+  const put = (t: string, arm: D.Arm) => {
+    setPicked(null);
+    setPending(null);
+    if (pending) return play(pending.tile, pending.arm, { tile: t, arm });
+    if (D.isDouble(t)) {
+      const next = after(v, { tile: t, arm });
+      if (next.hand.some((d) => D.isDouble(d) && D.fits(next, d).length)) return setPending({ tile: t, arm });
+    }
+    play(t, arm);
+  };
   const choose = (t: string) => {
-    const fit = D.fits(v, t);
-    if (fit.length === 1) play(t, fit[0]);
+    const fit = D.fits(b, t);
+    if (fit.length === 1) put(t, fit[0]);
     else setPicked(picked === t ? null : t);
   };
   const others = around(v).filter((p) => p.id !== v.actor);
@@ -234,13 +260,22 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
         ))}
       </div>
       <div className="dfelt" ref={felt}>
+        {/* One layer, one shadow: lit from the same side whatever way a tile is turned. */}
+        <div className="tiles">
         {/* A fixed order, so a tile put on the left does not make React move (and re-animate) the others. */}
         {placed
           .slice()
           .sort((a, b) => (a.key < b.key ? -1 : 1))
           .map((p) => (
-          <Bone key={p.key} a={p.a} b={p.b} className="laid" style={at(p.x, p.y, p.angle)} />
+          <Bone
+            key={p.key}
+            a={p.a}
+            b={p.b}
+            className={"laid" + (pending && p.key === tileKey(pending.tile) ? " draft" : "")}
+            style={at(p.x, p.y, p.angle)}
+          />
         ))}
+        </div>
         {targets
           .filter((t) => arms.includes(t.arm))
           .map((t) => (
@@ -249,7 +284,7 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
               className="slot"
               aria-label={"Поставить сюда"}
               style={at(t.x, t.y, t.angle)}
-              onClick={() => play(picked!, t.arm)}
+              onClick={() => put(picked!, t.arm)}
             />
           ))}
         {v.last && v.last.points > 0 && lastKey !== openedWith.current && (
@@ -271,7 +306,9 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
                 ? "Ставь любую кость"
                 : picked
                   ? "Куда ставим " + label(picked) + "?"
-                  : "Выбери кость"}
+                  : pending
+                    ? "Можно второй дубль"
+                    : "Выбери кость"}
             </span>
           </span>
         ) : v.turn ? (
@@ -281,6 +318,20 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
             </span>
           </span>
         ) : null}
+        {pending && mine && (
+          <>
+            <Button
+              tone="gold"
+              onClick={() => {
+                setPending(null);
+                play(pending.tile, pending.arm);
+              }}
+            >
+              Готово
+            </Button>
+            <Button onClick={() => setPending(null)}>Отмена</Button>
+          </>
+        )}
         {allAway && (
           <Button tone="pink" onClick={finish}>
             Завершить партию
@@ -295,9 +346,9 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
           </span>
         )}
         <div className="rack">
-          {v.hand.map((t) => {
+          {b.hand.map((t) => {
             const [a, b] = D.halves(t);
-            const ok = mine && D.fits(v, t).length > 0;
+            const ok = usable(t);
             return (
               <button
                 key={v.round + "-" + tileKey(t)}
@@ -415,6 +466,10 @@ function Rules() {
         ставить нельзя.
       </li>
       <li>Кость ставится к концу с тем же числом. Ходить нечем — берёшь из банка, пока не найдётся подходящая; банк пуст — ход переходит дальше.</li>
+      <li>
+        Вместо одной кости можно за один ход поставить два дубля на два разных конца. Очки
+        считаются один раз — после обоих.
+      </li>
       <li>
         После хода считается сумма открытых концов. Если она кратна 5, она идёт тебе в очки.
         Дубль на конце считается обеими половинами.

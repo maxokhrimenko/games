@@ -2090,8 +2090,28 @@ main.dom {
     transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
     --u 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* Tiles on the table are seen from above: no edge or shadow of their own, which would turn with the tile.
+   The layer gives them all one thickness and one shadow, falling the same way. */
+.tiles {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 2px 0 #a99fb8) drop-shadow(0 5px 6px #05021470);
+}
 .laid {
+  scale: 0.95;
+  background: #fbf6ea;
+  box-shadow: inset 0 0 0 1px #d6cab3, inset 0 0 calc(0.12 * var(--u)) #e6dcc8;
   animation: land 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+/* A first double waiting for a second one. */
+.laid.draft {
+  box-shadow: inset 0 0 0 1px #d6cab3, 0 0 0 3px var(--color-gold);
+  animation: draft 1.1s ease-in-out infinite;
+}
+@keyframes draft {
+  50% {
+    opacity: 0.75;
+  }
 }
 @keyframes land {
   from {

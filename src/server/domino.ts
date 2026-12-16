@@ -89,7 +89,7 @@ export class DominoTable {
       case "start":
         return D.startGame(g);
       case "play":
-        return D.play(g, this.actor(me), msg.tile, msg.arm);
+        return D.play(g, this.actor(me), msg.tile, msg.arm, msg.then);
       case "leave":
         return this.leave(me);
       case "finish": {
