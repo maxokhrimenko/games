@@ -175,7 +175,7 @@ export class Table {
         return;
       case "addTest":
       case "removeTests": {
-        if (process.env.BRIDGE_DEV !== "1") throw Error("Недоступно");
+        if (process.env.GAMES_DEV !== "1") throw Error("Недоступно");
         if (msg.a === "removeTests") {
           for (const p of g.players)
             if (p.id.startsWith("test-")) E.unjoin(g, p.id);

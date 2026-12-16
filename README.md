@@ -30,8 +30,8 @@ pnpm dev
 Для запуска готовой игры в Docker выполните
 
 ```sh
-docker build -t bridge:local .
-docker run --rm --cpus=1 --memory=512m -p 8080:8080 bridge:local
+docker build -t games:local .
+docker run --rm --cpus=1 --memory=512m -p 8080:8080 games:local
 ```
 
 Игра откроется на http://localhost:8080. Образ слушает порт из переменной `PORT`, по умолчанию 8080.
