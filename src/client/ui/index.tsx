@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { twMerge } from "tailwind-merge";
 import { clsx } from "clsx";
 import type { ComponentProps, ReactNode, ReactElement } from "react";
-import { X } from "@phosphor-icons/react";
+import { SquaresFour, X } from "@phosphor-icons/react";
 
 const button = cva(
   "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-sm transition-[filter,translate,box-shadow] duration-100 enabled:cursor-pointer enabled:hover:brightness-110 enabled:active:translate-y-0.5 enabled:active:shadow-none disabled:cursor-default",
@@ -31,6 +31,15 @@ export function Button({
       aria-busy={busy || undefined}
       {...props}
     />
+  );
+}
+// Back to the game picker: its own button, the game's name leads to the game itself.
+export function GamesLink() {
+  return (
+    <a className={twMerge(button(), "tohome")} href="/" aria-label="Все игры">
+      <SquaresFour />
+      <span>Все игры</span>
+    </a>
   );
 }
 export function Input(props: ComponentProps<"input">) {
