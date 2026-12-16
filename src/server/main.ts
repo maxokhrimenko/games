@@ -62,6 +62,7 @@ export function attach(server: Server) {
   }, 25000);
   let roundTimer: NodeJS.Timeout;
   const skipTimers = new Map<string, NodeJS.Timeout>();
+  const acks = new Map<WebSocket, number>();
   function broadcast() {
     if (table.game.phase === "roundEnd") {
       if (!table.nextAt) {
@@ -91,7 +92,9 @@ export function attach(server: Server) {
       }
     }
     for (const [socket, id] of peers)
-      socket.send(JSON.stringify(table.view(id, online)));
+      socket.send(
+        JSON.stringify({ ...table.view(id, online), ack: acks.get(socket) ?? 0 }),
+      );
   }
   ws.on("connection", (client) => {
     client.on("pong", () => waiting.delete(client));
@@ -120,7 +123,10 @@ export function attach(server: Server) {
               throw Error("Сначала кто-то должен сесть за стол");
             table.chat.push({ id: me, name: table.names[me], text: msg.text });
             if (table.chat.length > 80) table.chat.shift();
-          } else table.act(me, msg);
+          } else {
+            table.act(me, msg);
+            if (msg.seq !== undefined) acks.set(client, msg.seq);
+          }
         }
         broadcast();
       } catch (error) {
@@ -133,6 +139,7 @@ export function attach(server: Server) {
     });
     client.on("close", () => {
       waiting.delete(client);
+      acks.delete(client);
       const id = peers.get(client);
       peers.delete(client);
       if (!id || [...peers.values()].includes(id)) return;

@@ -366,7 +366,7 @@ function Results({
   );
 }
 function App() {
-  const { view: v, connected, name, busy } = useTable();
+  const { view: v, connected, name } = useTable();
   const [modal, open] = useState("");
   const close = () => open("");
   const seated = !!v?.players.some((p) => p.id === v.me && !p.left);
@@ -460,7 +460,6 @@ function App() {
             ) : playing ? (
               <Board
                 connected={connected}
-                busy={busy}
                 key={v.round + "-" + v.actor}
                 v={v}
               />

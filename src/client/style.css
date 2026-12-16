@@ -504,6 +504,7 @@ small {
   border-radius: calc(0.095 * var(--size));
 }
 .back {
+  display: block;
   background:
     repeating-linear-gradient(45deg, #ffffff1c 0 2px, transparent 2px 7px),
     repeating-linear-gradient(-45deg, #ffffff1c 0 2px, transparent 2px 7px),
@@ -687,14 +688,78 @@ small {
 }
 .status {
   grid-row: 3;
-  border-radius: 18px;
-  padding: 9px 20px;
+  border-radius: 999px;
+  padding: 6px 18px 6px 6px;
+  min-height: 48px;
   text-align: center;
   flex-wrap: wrap;
-  font-weight: bold;
+  font: 600 16px var(--font-sans);
   max-width: 100%;
-  overflow-wrap: anywhere;
   z-index: 2;
+}
+.status:not(.mine) {
+  padding-left: 18px;
+}
+.status b {
+  font-weight: 800;
+}
+.say {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.say .dot {
+  width: 8px;
+  height: 8px;
+  animation: blink 1.2s ease-in-out infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.tag {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-gold);
+  font: 12px/1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.chip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #fff, #f3ede3);
+  box-shadow:
+    0 2px 0 #b9afc9,
+    inset 0 0 0 1px #d8ccbc;
+  color: #16161e;
+  font: 16px/1 var(--font-display);
+}
+.chip.red {
+  color: #c8143f;
+}
+.chip .pip {
+  width: 18px;
+  height: 18px;
+}
+.status .mini {
+  width: 26px;
+  height: 34px;
+  font-size: 12px;
+}
+.fan button:disabled {
+  background: none;
+  border: 0;
+  cursor: default;
 }
 .status small {
   width: 100%;
@@ -730,13 +795,71 @@ small {
 }
 .hand {
   grid-row: 4;
-  overflow: auto hidden;
-  scrollbar-width: thin;
+  position: relative;
   width: 100%;
   height: 100%;
-  align-content: center;
+}
+.rail {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  --fade-l: 0px;
+  --fade-r: 0px;
+  mask: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--fade-l),
+    #000 calc(100% - var(--fade-r)),
+    transparent
+  );
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.more-left .rail {
+  --fade-l: 56px;
+}
+.more-right .rail {
+  --fade-r: 56px;
+}
+.more {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font: 15px/1 var(--font-display);
+  box-shadow:
+    0 4px 0 #b8862e,
+    0 8px 16px #05021499;
+  cursor: pointer;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+.more.left {
+  left: 4px;
+  --nudge: -4px;
+}
+.more.right {
+  right: 4px;
+  --nudge: 4px;
+}
+@keyframes nudge {
+  50% {
+    translate: var(--nudge) -50%;
+  }
 }
 .fan {
+  --fan: 0.75;
   width: max-content;
   margin: auto;
   gap: 0;
@@ -752,7 +875,7 @@ small {
   touch-action: manipulation;
 }
 .fan button + button {
-  margin-left: calc(-0.25 * var(--size));
+  margin-left: calc(var(--step, 0.75 * var(--size)) - var(--size));
 }
 .dim .card {
   filter: brightness(0.68) saturate(0.7);
@@ -1239,9 +1362,22 @@ small {
     text-shadow: 0 1px 3px #000;
   }
   .status {
-    padding: 6px 10px;
-    gap: 2px;
-    font-size: 13px;
+    padding: 5px 12px 5px 5px;
+    gap: 6px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+  .tag {
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+  .chip {
+    min-width: 26px;
+    height: 26px;
+  }
+  .chip .pip {
+    width: 15px;
+    height: 15px;
   }
   .status button {
     padding: 6px;
@@ -1250,8 +1386,8 @@ small {
     grid-row: 5;
     width: calc(100% + 20px);
   }
-  .fan button + button {
-    margin-left: calc(-0.57 * var(--size));
+  .fan {
+    --fan: 0.43;
   }
   .fan {
     padding: 26px 14px 14px;
@@ -1432,8 +1568,23 @@ small {
   }
   .status {
     font-size: 12px;
-    padding: 4px 10px;
-    gap: 3px;
+    padding: 3px 10px 3px 3px;
+    gap: 5px;
+    min-height: 32px;
+  }
+  .tag {
+    padding: 5px 8px;
+    font-size: 9px;
+  }
+  .chip {
+    min-width: 22px;
+    height: 22px;
+    font-size: 13px;
+    border-radius: 6px;
+  }
+  .chip .pip {
+    width: 13px;
+    height: 13px;
   }
   .fan {
     padding: 23px 14px 7px;

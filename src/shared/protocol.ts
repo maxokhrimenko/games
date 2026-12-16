@@ -9,7 +9,7 @@ export const incoming = z.union([
   }),
   z.object({ t: z.literal("chat"), text: z.string().trim().min(1).max(300) }),
   z.intersection(
-    z.object({ t: z.literal("act") }),
+    z.object({ t: z.literal("act"), seq: z.number().int().min(0).optional() }),
     z.discriminatedUnion("a", [
       z.object({
         a: z.enum([
@@ -51,4 +51,6 @@ export type View = Board & {
   canSkip: boolean;
   nextIn: number;
   eights: number;
+  // The last action this connection sent that the server has applied.
+  ack: number;
 };

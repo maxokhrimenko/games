@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import {
   canAct,
   cardName,
@@ -8,7 +14,7 @@ import {
   rank,
   suit,
   suits,
-  symbols,
+  type Suit,
 } from "../shared/engine.ts";
 import type { View } from "../shared/protocol.ts";
 import { Button, Dialog } from "./ui/index.tsx";
@@ -63,38 +69,120 @@ function Card({ c }: { c: string }) {
     </span>
   );
 }
-function statusText(v: View) {
+const SuitChip = ({ s }: { s: Suit }) => (
+  <span className={"chip" + ("HD".includes(s) ? " red" : "")}>
+    <Pip s={s} />
+  </span>
+);
+const RankChip = ({ c }: { c: string }) => (
+  <span className="chip">{face(c)}</span>
+);
+function Status({ v, auto }: { v: View; auto: boolean }) {
   const mine = v.turn === v.actor,
-    name = v.names[v.turn!];
-  if (v.bridge)
-    return mine ? "Сказать «Бридж»?" : name + " решает, говорить ли «Бридж»";
-  if (v.choice)
-    return mine
-      ? "Выбери…"
-      : name +
-          (v.choice === "jack"
-            ? " заказывает масть"
-            : " решает, на кого восьмёрки");
+    name = <b>{v.names[v.turn!]}</b>;
   const top = v.pile.at(-1);
-  if (v.opening)
-    return mine
-      ? "Первая карта " +
-          cardName(v.opening) +
-          " — докинь такие же или жми «Пас»" +
-          (rank(v.opening) === "J" ? " (потом закажешь масть)" : "")
-      : name + " открывает раунд: " + cardName(v.opening);
-  if (!top) return mine ? "Твой ход — начни любой картой" : "Ходит " + name;
-  if (!mine) return "Ходит " + name + (v.cover ? " — кроет шестёрку" : "");
-  if (v.cover)
-    return v.stuck
-      ? "Карт нет — можно «Пас»"
-      : "Покрой шестёрку: " +
-          symbols[v.suit] +
-          " или 6 · брать можно сколько хочешь";
-  if (v.drawn) return "Положи карту или скажи «Пас»";
-  return rank(top) === "J"
-    ? "Твой ход — заказано " + symbols[v.suit] + " или валет"
-    : "Твой ход — " + symbols[v.suit] + " или " + face(top);
+  if (!mine) {
+    const doing = v.bridge
+      ? " решает, говорить ли «Бридж»"
+      : v.choice === "jack"
+        ? " заказывает масть"
+        : v.choice === "eight"
+          ? " решает, на кого восьмёрки"
+          : v.opening
+            ? " открывает раунд"
+            : v.cover
+              ? " кроет шестёрку"
+              : "";
+    return (
+      <span className="say">
+        <i className="dot live" />
+        <span>
+          {doing ? name : "Ходит "}
+          {doing || name}
+        </span>
+        {v.opening && <Mini c={v.opening} />}
+      </span>
+    );
+  }
+  const say = v.bridge ? (
+    "Сказать «Бридж»?"
+  ) : v.choice ? (
+    "Выбери…"
+  ) : v.opening ? (
+    <>
+      На столе <Mini c={v.opening} /> — докинь такие же или «Пас»
+    </>
+  ) : !top ? (
+    "Начни любой картой"
+  ) : auto || v.hand.includes("?") ? (
+    "Ходить нечем — берёшь карту…"
+  ) : v.cover ? (
+    v.stuck ? (
+      "Карт нет — жми «Пас»"
+    ) : (
+      <>
+        Покрой шестёрку: <SuitChip s={v.suit} /> или <RankChip c={top} />
+      </>
+    )
+  ) : v.drawn ? (
+    "Положи карту или скажи «Пас»"
+  ) : rank(top) === "J" ? (
+    <>
+      Заказано <SuitChip s={v.suit} /> или валет
+    </>
+  ) : (
+    <>
+      <SuitChip s={v.suit} /> или <RankChip c={top} />
+    </>
+  );
+  return (
+    <>
+      <span className="tag">Твой ход</span>
+      <span className="say">{say}</span>
+    </>
+  );
+}
+// Squeeze the hand to fit the table; once the corners would hide, scroll it and show what is off-screen.
+function useRail(count: number) {
+  const rail = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState({ left: 0, right: 0 });
+  const step = useRef(1);
+  function edges() {
+    const el = rail.current!;
+    const left = Math.round(el.scrollLeft / step.current);
+    const right = Math.round(
+      (el.scrollWidth - el.clientWidth - el.scrollLeft) / step.current,
+    );
+    setHidden((h) =>
+      h.left === left && h.right === right ? h : { left, right },
+    );
+  }
+  useLayoutEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    function fit() {
+      const fan = el!.firstElementChild as HTMLElement;
+      const card = fan.querySelector("button");
+      if (!card) return;
+      const size = card.offsetWidth;
+      const pad = parseFloat(getComputedStyle(fan).paddingLeft) * 2;
+      const most = parseFloat(getComputedStyle(fan).getPropertyValue("--fan"));
+      const fits = (el!.clientWidth - pad - size) / Math.max(1, count - 1);
+      step.current = Math.max(0.3 * size, Math.min(most * size, fits));
+      fan.style.setProperty("--step", step.current + "px");
+      edges();
+    }
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [count]);
+  const scroll = (dir: number) =>
+    rail.current!.scrollBy({
+      left: dir * rail.current!.clientWidth * 0.7,
+      behavior: "smooth",
+    });
+  return { rail, hidden, edges, scroll };
 }
 function useFlights(v: View) {
   const prev = useRef<View>(undefined);
@@ -126,10 +214,21 @@ function useFlights(v: View) {
     document.querySelectorAll<HTMLElement>("[data-seat]").forEach((seat) => {
       const id = seat.dataset.seat!;
       const count = old?.counts[id] ?? 0;
+      // Cards that replace our own "?" placeholders are already in the hand: flip them instead of flying.
+      let reveal =
+        id === v.actor ? (old?.hand.filter((c) => c === "?").length ?? 0) : 0;
       let delay = 0;
       seat.querySelectorAll<HTMLElement>("[data-card]").forEach((el, i) => {
         if (id === v.actor ? old?.hand.includes(el.dataset.card!) : i < count)
           return;
+        if (reveal && el.dataset.card !== "?") {
+          reveal--;
+          el.animate([{ scale: "0 1" }, { scale: "1 1" }], {
+            duration: 200,
+            easing: "ease-out",
+          });
+          return;
+        }
         const face = el.querySelector<HTMLElement>(".card") ?? el;
         const rect = face.getBoundingClientRect();
         const copy = face.cloneNode(true) as HTMLElement;
@@ -173,31 +272,43 @@ export function Mini({ c }: { c: string }) {
 export function Board({
   v,
   connected,
-  busy,
 }: {
   v: View;
   connected: boolean;
-  busy: boolean;
 }) {
   useFlights(v);
+  const { rail, hidden, edges, scroll } = useRail(v.hand.length);
   const [picked, setPicked] = useState<string[]>([]);
   const me = v.players.find((p) => p.id === v.actor && !p.left);
   const sel = picked.filter((c) => v.hand.includes(c));
   if (sel.length !== picked.length) setPicked(sel);
   const group = orderGroup(v, sel);
-  const live = connected && canAct(v, v.actor);
-  const play = live && !busy;
+  const play = connected && canAct(v, v.actor);
+  const unseen = v.hand.includes("?");
+  // Nothing to play and drawing is allowed: the draw is forced, so take it for the player.
+  const auto =
+    play &&
+    !unseen &&
+    !v.opening &&
+    !(v.cover ? v.stuck : v.drawn) &&
+    !v.hand.some((c) => matches(v, c));
+  useEffect(() => {
+    if (!auto) return;
+    const timer = setTimeout(() => act("draw"), 500);
+    return () => clearTimeout(timer);
+  }, [auto, v]);
   const mine = v.actor === v.turn;
   const bridge = mine && v.bridge;
   const seats = v.players.filter((p) => !p.left).map((p) => p.id);
   const at = seats.indexOf(v.actor);
   const targets = [...seats.slice(at + 1), ...seats.slice(0, at)];
+  // A card we drew but the server has not shown yet ("?") goes last.
+  const order = (c: string) => (c === "?" ? 99 : "67891JQKA".indexOf(c[0]));
   const hand = v.hand
     .slice()
     .sort(
       (a, b) =>
-        "67891JQKA".indexOf(a[0]) - "67891JQKA".indexOf(b[0]) ||
-        suits.indexOf(suit(a)) - suits.indexOf(suit(b)),
+        order(a) - order(b) || suits.indexOf(suit(a)) - suits.indexOf(suit(b)),
     );
   function toggle(c: string) {
     const list = sel.includes(c)
@@ -286,7 +397,7 @@ export function Board({
         )}
       </div>
       <div className={"status" + (mine ? " mine" : "")} role="status">
-        {statusText(v)}
+        <Status v={v} auto={auto} />
         {bridge && (
           <Button onClick={() => send({ t: "act", a: "bridge", call: false })}>
             Играть дальше
@@ -344,7 +455,33 @@ export function Board({
             </Button>
             {!bridge && <small>Загорится, когда на столе 4 одинаковых</small>}
           </div>
-          <div className="hand" data-seat={me.id}>
+          <div
+            className={
+              "hand" +
+              (hidden.left ? " more-left" : "") +
+              (hidden.right ? " more-right" : "")
+            }
+            data-seat={me.id}
+          >
+            {hidden.left > 0 && (
+              <button
+                className="more left"
+                aria-label={"Ещё карт слева: " + hidden.left}
+                onClick={() => scroll(-1)}
+              >
+                ‹ {hidden.left}
+              </button>
+            )}
+            {hidden.right > 0 && (
+              <button
+                className="more right"
+                aria-label={"Ещё карт справа: " + hidden.right}
+                onClick={() => scroll(1)}
+              >
+                {hidden.right} ›
+              </button>
+            )}
+            <div className="rail" ref={rail} onScroll={edges}>
             <div className="fan">
               {hand.map((c, i) => {
                 const off = i - (hand.length - 1) / 2;
@@ -352,6 +489,24 @@ export function Board({
                 const ok = hand.some(
                   (x) => rank(x) === rank(c) && orderGroup(v, [x]),
                 );
+                if (c === "?")
+                  return (
+                    <button
+                      key={c + i}
+                      data-card={c}
+                      disabled
+                      aria-label="Карта из колоды"
+                      style={
+                        {
+                          "--angle": off * Math.min(5, 34 / hand.length) + "deg",
+                          "--lift":
+                            Math.abs(off) * Math.min(5, 32 / hand.length) + "px",
+                        } as CSSProperties
+                      }
+                    >
+                      <span className="back" />
+                    </button>
+                  );
                 return (
                   <button
                     key={c}
@@ -359,7 +514,7 @@ export function Board({
                     aria-label={cardName(c)}
                     aria-pressed={selected}
                     onClick={() => toggle(c)}
-                    className={live && !ok ? "dim" : ""}
+                    className={play && !ok ? "dim" : ""}
                     style={
                       {
                         "--angle": off * Math.min(5, 34 / hand.length) + "deg",
@@ -375,6 +530,7 @@ export function Board({
                   </button>
                 );
               })}
+            </div>
             </div>
           </div>
           <div className={"seat self " + (mine ? "active" : "")}>

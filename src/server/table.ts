@@ -21,7 +21,7 @@ export class Table {
   get canSkip() {
     return this.game.turn !== null && this.skippable.has(this.game.turn);
   }
-  view(me: string, online: string[]): View {
+  view(me: string, online: string[]): Omit<View, "ack"> {
     const { deck, hands, pending, ...board } = this.game;
     const actor = this.actor(me);
     return {
