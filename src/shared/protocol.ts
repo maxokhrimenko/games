@@ -81,6 +81,8 @@ export const dominoIncoming = z.union([
         a: z.literal("play"),
         tile: z.enum(tiles),
         arm: z.enum(["left", "right", "up", "down"]),
+        // A second double in the same move.
+        then: z.object({ tile: z.enum(tiles), arm: z.enum(["left", "right", "up", "down"]) }).optional(),
       }),
     ]),
   ),

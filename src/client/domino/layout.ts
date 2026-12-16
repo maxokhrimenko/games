@@ -1,6 +1,6 @@
 import { halves, isDouble, type Arm, type Board } from "../../shared/domino.ts";
 
-// Where each tile lies, in cells: a tile is 2 × 1, a double lies across its line.
+// Where each tile lies, in cells: a tile is 2 × 1, a double always lies across its line.
 // From the anchor (the spinner, or the first tile until there is one) the arms run right, left,
 // up and down; each turns once, clockwise, so arms never cross. The table scales the result.
 export type Placed = { key: string; a: number; b: number; x: number; y: number; angle: number };
@@ -53,18 +53,14 @@ export function layout(
     let turned = false;
     // Half the width of the previous tile across the line: a turn has to clear it.
     let side = crosswise ? 1 : 0.5;
-    // The first tile after a turn lies along, even a double.
-    let corner = false;
     const fit = (double: boolean) => {
-      let lies = double && !corner;
-      let length = lies ? 1 : 2;
+      const lies = double;
+      const length = lies ? 1 : 2;
       if (!turned && run + length > (d[0] ? wide : tall)) {
         const next = clockwise(d);
         cur = [cur[0] - d[0] * 0.5 + next[0] * side, cur[1] - d[1] * 0.5 + next[1] * side];
         d = next;
-        turned = corner = true;
-        lies = false;
-        length = 2;
+        turned = true;
       }
       return { lies, length };
     };
@@ -82,7 +78,6 @@ export function layout(
       cur = [cur[0] + d[0] * length, cur[1] + d[1] * length];
       run += length;
       side = lies ? 1 : 0.5;
-      corner = false;
     }
     // Where the next tile would go.
     const { length } = fit(false);

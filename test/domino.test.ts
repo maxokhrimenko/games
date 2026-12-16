@@ -159,3 +159,30 @@ describe("rounds", () => {
     expect(g.winners).toEqual(["b"]);
   });
 });
+
+describe("two doubles in one move", () => {
+  test("two doubles on two ends: one move, scored once after both", () => {
+    const g = table({ a: ["5-5", "6-6", "1-2"], b: ["0-1"] }, ["5-6"]);
+    D.play(g, "a", "5-5", "left", { tile: "6-6", arm: "right" });
+    expect(g.line).toEqual(["5-5", "5-6", "6-6"]);
+    // 10 + 12 = 22: not a multiple of 5, nothing scored for the pair (and nothing for 5:5 alone).
+    expect(g.players[0].score).toBe(0);
+    expect(g.turn).toBe("b");
+    expect(g.last!.text).toBe("ставит 5:5 и 6:6");
+  });
+  test("the pair is scored once, on the table after both", () => {
+    // 5:5 alone would already make 10; with 0:0 it is still 10, and it counts once, not 10 + 10.
+    const g = table({ a: ["5-5", "0-0", "2-3"], b: ["1-6"] }, ["5-0"]);
+    D.play(g, "a", "5-5", "left", { tile: "0-0", arm: "right" });
+    expect(g.players[0].score).toBe(10);
+    expect(g.last!.points).toBe(10);
+  });
+  test("only two doubles, and both or nothing", () => {
+    const g = table({ a: ["5-5", "6-3", "6-6"], b: ["0-1"] }, ["5-6"]);
+    expect(() => D.play(g, "a", "5-5", "left", { tile: "6-3", arm: "right" })).toThrow();
+    expect(() => D.play(g, "a", "5-5", "left", { tile: "6-6", arm: "left" })).toThrow();
+    expect(g.line).toEqual(["5-6"]);
+    expect(g.hands.a).toEqual(["5-5", "6-3", "6-6"]);
+    expect(g.turn).toBe("a");
+  });
+});

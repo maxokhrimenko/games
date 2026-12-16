@@ -109,7 +109,8 @@ export function send(msg: DominoMessage) {
   return true;
 }
 export const act = (a: Exclude<DominoAction["a"], "play">) => send({ t: "act", a });
-export const play = (tile: string, arm: D.Arm) => send({ t: "act", a: "play", tile, arm });
+export const play = (tile: string, arm: D.Arm, then?: { tile: string; arm: D.Arm }) =>
+  send({ t: "act", a: "play", tile, arm, then });
 // Our own tile goes on the table at once and the turn passes on; draws and skips come from the server.
 function predict(v: DominoView, msg: DominoAction): DominoView | undefined {
   if (msg.a !== "play" || v.turn !== v.actor) return;
@@ -117,6 +118,7 @@ function predict(v: DominoView, msg: DominoAction): DominoView | undefined {
   const g = { ...board, hands: { [v.actor]: board.hand } };
   try {
     D.place(g, v.actor, msg.tile, msg.arm);
+    if (msg.then) D.place(g, v.actor, msg.then.tile, msg.then.arm);
   } catch {
     return;
   }
@@ -130,7 +132,13 @@ function predict(v: DominoView, msg: DominoAction): DominoView | undefined {
     counts: { ...v.counts, [v.actor]: v.hand.length - 1 },
     turn: hands[v.actor].length ? (next?.id ?? null) : null,
     players: v.players.map((p) => (p.id === v.actor ? { ...p, score: p.score + points } : p)),
-    last: { id: v.actor, text: "ставит " + msg.tile.replace("-", ":"), points, tile: msg.tile, after: [] },
+    last: {
+      id: v.actor,
+      text: "ставит " + [msg.tile, msg.then?.tile].filter(Boolean).map((t) => t!.replace("-", ":")).join(" и "),
+      points,
+      tile: msg.then?.tile ?? msg.tile,
+      after: [],
+    },
   };
 }
 if (state.name) connect();
