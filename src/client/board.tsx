@@ -185,79 +185,109 @@ function useRail(count: number) {
   return { rail, hidden, edges, scroll };
 }
 function useFlights(v: View) {
-  const prev = useRef<View>(undefined);
+  const positions = useRef(new Map<HTMLElement, number>());
+  const previousView = useRef<View>(undefined);
+  const flights = useRef(new Map<HTMLElement, () => void>());
+
   useLayoutEffect(() => {
-    const old = prev.current;
-    prev.current = v;
-    if (old && v.hand.length > old.hand.length) {
-      const added = v.hand.find((c) => !old.hand.includes(c));
-      document
-        .querySelector('.fan [data-card="' + added + '"]')
-        ?.scrollIntoView({ inline: "nearest", block: "nearest" });
-    }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const active = flights.current;
+    return () => {
+      active.forEach((stop) => stop());
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const previous = positions.current;
+    const next = new Map<HTMLElement, number>();
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const deck = document.querySelector(".deck")!.getBoundingClientRect();
-    function fly(target: Element, from: DOMRect, delay: number) {
-      const rect = target.getBoundingClientRect();
-      return target.animate(
-        [
-          {
-            translate: `${from.x + from.width / 2 - rect.x - rect.width / 2}px ${from.y + from.height / 2 - rect.y - rect.height / 2}px`,
-            scale: ".7",
-            rotate: "-22deg",
-          },
-          { translate: "0 0", scale: "1", rotate: "0deg" },
-        ],
-        { duration: 220, delay, fill: "backwards", easing: "ease-out" },
-      );
+    for (const [card, stop] of flights.current) {
+      if (!card.isConnected) stop();
     }
     document.querySelectorAll<HTMLElement>("[data-seat]").forEach((seat) => {
-      const id = seat.dataset.seat!;
-      const count = old?.counts[id] ?? 0;
-      // Cards that replace our own "?" placeholders are already in the hand: flip them instead of flying.
-      let reveal =
-        id === v.actor ? (old?.hand.filter((c) => c === "?").length ?? 0) : 0;
-      let delay = 0;
-      seat.querySelectorAll<HTMLElement>("[data-card]").forEach((el, i) => {
-        if (id === v.actor ? old?.hand.includes(el.dataset.card!) : i < count)
-          return;
-        if (reveal && el.dataset.card !== "?") {
-          reveal--;
-          el.animate([{ scale: "0 1" }, { scale: "1 1" }], {
-            duration: 200,
-            easing: "ease-out",
-          });
-          return;
-        }
-        const face = el.querySelector<HTMLElement>(".card") ?? el;
-        const rect = face.getBoundingClientRect();
-        const copy = face.cloneNode(true) as HTMLElement;
-        copy.setAttribute("aria-hidden", "true");
-        Object.assign(copy.style, {
-          position: "fixed",
-          pointerEvents: "none",
-          zIndex: 10,
-          left: rect.left + "px",
-          top: rect.top + "px",
+      const own = seat.dataset.seat === v.actor;
+      const cards = [...seat.querySelectorAll<HTMLElement>("[data-card]")];
+      const added = cards.filter((el) => !previous.has(el));
+      if (own && previous.size)
+        added[0]?.scrollIntoView({ inline: "nearest", block: "nearest" });
 
-          padding: id === v.actor ? "calc(.06 * var(--size))" : "0",
-        });
-        copy.style.setProperty("--size", face.offsetWidth + "px");
-        document.body.append(copy);
-        const start = delay++ * 45;
-        face.animate([{ opacity: 0 }, { opacity: 0 }], {
-          duration: 220 + start,
-        });
-        fly(copy, deck, start).onfinish = () => copy.remove();
+      // offsetLeft ignores the previous animation and the tilt of each card.
+      for (const card of cards) {
+        const x = card.offsetLeft;
+        next.set(card, x);
+        const from = previous.get(card);
+        if (!reduced && from !== undefined && from !== x) {
+          flights.current.get(card)?.();
+          card.animate(
+            [{ translate: from - x + "px 0" }, { translate: "0 0" }],
+            { duration: 160, easing: "ease-out", composite: "add" },
+          );
+        }
+      }
+      if (reduced) return;
+      added.forEach((card, i) => {
+        const rect = card.getBoundingClientRect();
+        const back = document.createElement("span");
+        back.className = "back flying";
+        back.setAttribute("aria-hidden", "true");
+        back.style.setProperty("--size", card.offsetWidth + "px");
+        back.style.left = rect.left + rect.width / 2 + "px";
+        back.style.top = rect.top + rect.height / 2 + "px";
+        document.body.append(back);
+        const delay = i * 45;
+        const travel = 180;
+        const duration = travel + (own ? 70 : 0);
+        const angle = getComputedStyle(card).rotate;
+        const dx = deck.left + deck.width / 2 - rect.left - rect.width / 2;
+        const dy = deck.top + deck.height / 2 - rect.top - rect.height / 2;
+        const landing = `translate(0,0) scale(1) rotate(${angle})`;
+        const motion = back.animate(
+          [
+            {
+              transform: `translate(${dx}px,${dy}px) scale(${deck.width / card.offsetWidth}) rotate(0deg)`,
+              easing: "ease-out",
+            },
+            { transform: landing, opacity: 1, offset: travel / duration },
+            { transform: landing, opacity: 0 },
+          ],
+          { duration, delay, fill: "both" },
+        );
+        const face = card.querySelector(".card") ?? card;
+        const hidden = face.animate(
+          [{ opacity: 0 }, { opacity: 0 }],
+          delay + travel,
+        );
+        const stop = () => {
+          motion.cancel();
+          hidden.cancel();
+          back.remove();
+          flights.current.delete(card);
+        };
+        flights.current.set(card, stop);
+        motion.onfinish = stop;
       });
     });
-    if (!old || v.pile.at(-1) !== old.pile.at(-1)) {
+    positions.current = next;
+
+    const old = previousView.current;
+    previousView.current = v;
+    if (!reduced && v.pile.at(-1) !== old?.pile.at(-1)) {
       const origin =
-        old &&
         document
-          .querySelector(`[data-seat="${old.turn}"]`)
-          ?.getBoundingClientRect();
-      fly(document.querySelector(".pile>div:last-child")!, origin ?? deck, 0);
+          .querySelector(`[data-seat="${old?.turn}"]`)
+          ?.getBoundingClientRect() ?? deck;
+      const target = document.querySelector(".pile>div:last-child")!;
+      const rect = target.getBoundingClientRect();
+      target.animate(
+        [
+          {
+            translate: `${origin.x + origin.width / 2 - rect.x - rect.width / 2}px ${origin.y + origin.height / 2 - rect.y - rect.height / 2}px`,
+            scale: ".7",
+          },
+          { translate: "0 0", scale: "1" },
+        ],
+        { duration: 220, easing: "ease-out" },
+      );
     }
   }, [v]);
 }
@@ -273,7 +303,8 @@ function Offline({ remaining }: { remaining: number }) {
   const [seconds, setSeconds] = useState(Math.ceil(remaining / 1000));
   useEffect(() => {
     const end = Date.now() + remaining;
-    const tick = () => setSeconds(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    const tick = () =>
+      setSeconds(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
     tick();
     const timer = setInterval(tick, 250);
     return () => clearInterval(timer);
@@ -290,8 +321,10 @@ export function Board({
   connected: boolean;
   finish: () => void;
 }) {
+  // Unknown draws affect the deck immediately, but have no sorted position yet.
+  const hand = v.hand.filter((card) => card !== "?");
+  const { rail, hidden, edges, scroll } = useRail(hand.length);
   useFlights(v);
-  const { rail, hidden, edges, scroll } = useRail(v.hand.length);
   const [picked, setPicked] = useState<string[]>([]);
   const me = v.players.find((p) => p.id === v.actor && !p.left);
   const sel = picked.filter((c) => v.hand.includes(c));
@@ -316,14 +349,10 @@ export function Board({
   const seats = v.players.filter((p) => !p.left).map((p) => p.id);
   const at = seats.indexOf(v.actor);
   const targets = [...seats.slice(at + 1), ...seats.slice(0, at)];
-  // A card we drew but the server has not shown yet ("?") goes last.
-  const order = (c: string) => (c === "?" ? 99 : "67891JQKA".indexOf(c[0]));
-  const hand = v.hand
-    .slice()
-    .sort(
-      (a, b) =>
-        order(a) - order(b) || suits.indexOf(suit(a)) - suits.indexOf(suit(b)),
-    );
+  const order = (c: string) => "67891JQKA".indexOf(c[0]);
+  hand.sort(
+    (a, b) => order(a) - order(b) || suits.indexOf(suit(a)) - suits.indexOf(suit(b)),
+  );
   function toggle(c: string) {
     const list = sel.includes(c)
       ? sel.filter((x) => x !== c)
@@ -393,7 +422,7 @@ export function Board({
         })}
       </div>
       <div className="center">
-        <div className="deck back">
+        <div className="deck back" aria-busy={unseen}>
           <b>{v.deck}</b>
         </div>
         <div className="pile">
@@ -502,24 +531,6 @@ export function Board({
                 const ok = hand.some(
                   (x) => rank(x) === rank(c) && orderGroup(v, [x]),
                 );
-                if (c === "?")
-                  return (
-                    <button
-                      key={c + i}
-                      data-card={c}
-                      disabled
-                      aria-label="Карта из колоды"
-                      style={
-                        {
-                          "--angle": off * Math.min(5, 34 / hand.length) + "deg",
-                          "--lift":
-                            Math.abs(off) * Math.min(5, 32 / hand.length) + "px",
-                        } as CSSProperties
-                      }
-                    >
-                      <span className="back" />
-                    </button>
-                  );
                 return (
                   <button
                     key={c}
