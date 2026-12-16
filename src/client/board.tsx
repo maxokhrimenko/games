@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -8,6 +9,8 @@ import {
 import {
   canAct,
   cardName,
+  cards,
+  symbols,
   face,
   matches,
   orderGroup,
@@ -70,7 +73,11 @@ function Card({ c }: { c: string }) {
   );
 }
 const SuitChip = ({ s }: { s: Suit }) => (
-  <span className={"chip" + ("HD".includes(s) ? " red" : "")}>
+  <span
+    role="img"
+    aria-label={names[s]}
+    className={"chip" + ("HD".includes(s) ? " red" : "")}
+  >
     <Pip s={s} />
   </span>
 );
@@ -293,11 +300,23 @@ function useFlights(v: View) {
 }
 export function Mini({ c }: { c: string }) {
   return (
-    <span className={"mini " + ("HD".includes(suit(c)) ? "red" : "")}>
+    <span
+      role="img"
+      aria-label={cardName(c)}
+      className={"mini " + ("HD".includes(suit(c)) ? "red" : "")}
+    >
       <b>{face(c)}</b>
       <Pip s={suit(c)} />
     </span>
   );
+}
+export function ActionText({ text }: { text: string }) {
+  return text.split(/([\s()]+)/).map((part, i) => {
+    const card = cards.find((c) => cardName(c) === part);
+    if (card) return <Mini key={i} c={card} />;
+    const s = suits.find((s) => symbols[s] === part);
+    return s ? <SuitChip key={i} s={s} /> : part;
+  });
 }
 function Offline({ remaining }: { remaining: number }) {
   const [seconds, setSeconds] = useState(Math.ceil(remaining / 1000));
@@ -452,8 +471,14 @@ export function Board({
         {!(mine && v.choice) && finishButton}
         {group && group.length > 1 && (
           <small>
-            Порядок: {group.map(cardName).join(" → ")} · сверху{" "}
-            {cardName(group.at(-1)!)}
+            Порядок:{" "}
+            {group.map((c, i) => (
+              <Fragment key={c}>
+                {i > 0 && " → "}
+                <Mini c={c} />
+              </Fragment>
+            ))}{" "}
+            · сверху&nbsp;<Mini c={group.at(-1)!} />
           </small>
         )}
       </div>

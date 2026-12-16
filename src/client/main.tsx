@@ -13,7 +13,7 @@ import {
 } from "@phosphor-icons/react";
 import type { View } from "../shared/protocol.ts";
 import { Button, Dialog, Input, Tooltip } from "./ui/index.tsx";
-import { Board, Avatar, Mini } from "./board.tsx";
+import { Board, Avatar, Mini, ActionText } from "./board.tsx";
 import { act, send, rename, useTable } from "./store.ts";
 import { Sunset } from "./Sunset.tsx";
 import "./style.css";
@@ -52,7 +52,7 @@ function Chat({ v }: { v: View }) {
       </div>
       {v.last && (
         <p className="last">
-          {v.names[v.last.id]} {v.last.text}
+          {v.names[v.last.id]} <ActionText text={v.last.text} />
         </p>
       )}
       <form
@@ -216,15 +216,15 @@ function Rules() {
         карта.
       </li>
       <li>
-        <b>Дама ♠</b> сверху — следующий берёт пять и ходит.
+        <b>Пиковая дама</b> <Mini c="QS" /> сверху — следующий берёт пять и ходит.
       </li>
       <li>
         <b>Бридж</b> — доложив четвёртую подряд карту одного достоинства, можешь
         закрыть раунд без эффекта пачки. При обычном выходе эффект действует.
       </li>
       <li>
-        Туз — 15, король, дама и десятка — по 10, Д♠ — 50, валет — 20, остальные
-        — 0. Вышел валетами — минус 20 за каждого, при «Бридже» валетами минуса
+        Туз — 15, король, дама и десятка — по 10, <Mini c="QS" /> — 50, валет —
+        20, остальные — 0. Вышел валетами — минус 20 за каждого, при «Бридже» валетами минуса
         нет. Перевернул колоду — плюс 20.
       </li>
       <li>

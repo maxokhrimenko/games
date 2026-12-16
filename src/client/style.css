@@ -767,6 +767,18 @@ small {
   outline: 2px solid var(--color-gold);
   outline-offset: 3px;
 }
+.status small .mini,
+.rules .mini,
+.last .mini,
+.last .chip {
+  vertical-align: middle;
+  flex-direction: row;
+  width: auto;
+  height: 1.65em;
+  padding: 0 4px;
+  gap: 2px;
+  font-size: inherit;
+}
 .status small {
   width: 100%;
   color: var(--color-gold);
