@@ -223,9 +223,12 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
   );
   const cx = (box.x0 + box.x1) / 2,
     cy = (box.y0 + box.y1) / 2;
+  // left/top and rotate, not transform: a tile's own scale (the gap, the landing) must not scale where it stands.
   const at = (x: number, y: number, angle: number) => ({
     "--u": unit + "px",
-    transform: `translate(${size.w / 2 + (x - cx) * unit - unit / 2}px, ${size.h / 2 + (y - cy) * unit - unit}px) rotate(${angle - 90}deg)`,
+    left: size.w / 2 + (x - cx) * unit - unit / 2,
+    top: size.h / 2 + (y - cy) * unit - unit,
+    rotate: angle - 90 + "deg",
   });
   const arms = picked && mine ? D.fits(b, picked) : [];
   useEffect(() => {

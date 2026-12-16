@@ -2084,11 +2084,9 @@ main.dom {
 .laid,
 .slot {
   position: absolute;
-  left: 0;
-  top: 0;
-  transition:
-    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
-    --u 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-property: left, top, rotate, --u;
+  transition-duration: 0.45s;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* Tiles on the table are seen from above: no edge or shadow of their own, which would turn with the tile.
    The layer gives them all one thickness and one shadow, falling the same way. */
