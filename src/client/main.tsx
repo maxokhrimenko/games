@@ -11,7 +11,7 @@ import {
   Plus,
 } from "@phosphor-icons/react";
 import type { View } from "../shared/protocol.ts";
-import { Button, Dialog, Input, Tooltip } from "./ui/index.tsx";
+import { Button, Dialog, Input, Tooltip, GamesLink } from "./ui/index.tsx";
 import { Board, Avatar, Mini, ActionText } from "./board.tsx";
 import { act, send, rename, useTable } from "./store.ts";
 import { Chat } from "./chat.tsx";
@@ -351,9 +351,12 @@ function App() {
     <T.Provider>
       <Toaster position="top-center" theme="dark" />
       <header>
-        <a className="logo" href="/" title="Все игры">
-          Бридж
-        </a>
+        <div className="brand">
+          <GamesLink />
+          <a className="logo" href="/bridge">
+            Бридж
+          </a>
+        </div>
         {v && v.phase !== "lobby" && (
           <span className="round">Раунд {v.round}</span>
         )}

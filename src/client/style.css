@@ -217,6 +217,25 @@ nav button {
   padding: 10px;
   background: #17112fc9;
 }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tohome {
+  padding: 10px 14px;
+  background: #17112fc9;
+}
+.tohome svg {
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) {
+  .tohome:hover {
+    filter: brightness(1.1);
+    background: #ffffff1a;
+  }
+}
 nav svg {
   width: 20px;
   height: 20px;
@@ -1250,12 +1269,20 @@ small {
   nav {
     gap: 5px;
   }
-  nav button {
+  nav button,
+  .tohome {
     padding: 7px;
   }
-  nav svg {
+  nav svg,
+  .tohome svg {
     width: 17px;
     height: 17px;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .tohome span {
+    display: none;
   }
   .round {
     position: absolute;
@@ -1446,8 +1473,12 @@ small {
   .round {
     font-size: 11px;
   }
-  nav button {
+  nav button,
+  .tohome {
     padding: 5px;
+  }
+  .tohome span {
+    display: none;
   }
   .chatbtn {
     display: inline-flex;
