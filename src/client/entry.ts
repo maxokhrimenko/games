@@ -25,11 +25,11 @@ addEventListener("click", (e) => {
     e.metaKey ||
     e.ctrlKey ||
     e.shiftKey ||
-    link.origin !== location.origin ||
-    link.pathname === location.pathname
+    link.origin !== location.origin
   )
     return;
   e.preventDefault();
+  if (link.pathname === location.pathname) return;
   document.documentElement.classList.add("leaving");
   setTimeout(() => location.assign(link.href), 160);
 });

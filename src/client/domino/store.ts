@@ -110,7 +110,7 @@ export function send(msg: DominoMessage) {
 }
 export const act = (a: Exclude<DominoAction["a"], "play">) => send({ t: "act", a });
 export const play = (tile: string, arm: D.Arm) => send({ t: "act", a: "play", tile, arm });
-// Our own tile goes on the table at once; who moves next is the server's to say.
+// Our own tile goes on the table at once and the turn passes on; draws and skips come from the server.
 function predict(v: DominoView, msg: DominoAction): DominoView | undefined {
   if (msg.a !== "play" || v.turn !== v.actor) return;
   const board = structuredClone(v);
@@ -122,11 +122,13 @@ function predict(v: DominoView, msg: DominoAction): DominoView | undefined {
   }
   const points = D.points(g);
   const { hands, ...rest } = g;
+  const at = v.players.findIndex((p) => p.id === v.actor);
+  const next = [...v.players.slice(at + 1), ...v.players.slice(0, at)].find((p) => !p.left);
   return {
     ...rest,
     hand: hands[v.actor],
     counts: { ...v.counts, [v.actor]: v.hand.length - 1 },
-    turn: null,
+    turn: hands[v.actor].length ? (next?.id ?? null) : null,
     players: v.players.map((p) => (p.id === v.actor ? { ...p, score: p.score + points } : p)),
     last: { id: v.actor, text: "ставит " + msg.tile.replace("-", ":"), points, tile: msg.tile, after: [] },
   };

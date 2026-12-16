@@ -2108,9 +2108,6 @@ main.dom {
   cursor: pointer;
   animation: beckon 1.1s ease-in-out infinite;
 }
-.slot:hover {
-  background: #ffd36e55;
-}
 @keyframes beckon {
   50% {
     box-shadow: 0 0 18px #ffd36e99;
@@ -2226,9 +2223,6 @@ main.dom {
 }
 .pick:not(:disabled) {
   cursor: pointer;
-}
-.pick:not(:disabled):hover {
-  translate: 0 -6px;
 }
 .pick.picked {
   translate: 0 -14px;
@@ -2353,5 +2347,14 @@ main.dom {
   main:not(.playing) .felt.square {
     inset: 19% 3% 7%;
     border-radius: 32px;
+  }
+}
+/* Hover only where there is a pointer: on a touch screen it would stick after the tap. */
+@media (hover: hover) {
+  .slot:hover {
+    background: #ffd36e55;
+  }
+  .pick:not(:disabled):hover {
+    translate: 0 -6px;
   }
 }
