@@ -15,6 +15,7 @@ import type { DominoView as View } from "../../shared/protocol.ts";
 import { Button, Dialog, Input, Tooltip } from "../ui/index.tsx";
 import { Avatar, plural } from "../board.tsx";
 import { Chat } from "../chat.tsx";
+import { Offline } from "../Offline.tsx";
 import { Bone } from "./Bone.tsx";
 import { bounds, layout, tileKey } from "./layout.ts";
 import { act, play, rename, send, useTable } from "./store.ts";
@@ -169,7 +170,7 @@ function Seat({ v, id }: { v: View; id: string }) {
       <div>
         <b>{v.names[id]}</b>
         <small>
-          {away !== undefined ? "не в сети" : n + " " + plural(n, "кость", "кости", "костей")}
+          {away !== undefined ? <Offline remaining={away} /> : n + " " + plural(n, "кость", "кости", "костей")}
         </small>
       </div>
       <span className="score">{p.score}</span>
@@ -182,7 +183,9 @@ function useSize<E extends HTMLElement>() {
   const [size, setSize] = useState({ w: 800, h: 500 });
   useLayoutEffect(() => {
     const el = ref.current!;
-    const observer = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -191,7 +194,11 @@ function useSize<E extends HTMLElement>() {
 function Board({ v, connected, finish }: { v: View; connected: boolean; finish: () => void }) {
   const [felt, size] = useSize<HTMLDivElement>();
   const [picked, setPicked] = useState<string | null>(null);
-  const mine = connected && v.phase === "playing" && v.turn === v.actor;
+  const myTurn = v.phase === "playing" && v.turn === v.actor;
+  const mine = connected && myTurn;
+  // The "+N" of the move that was already on the table when the board opened is not news.
+  const lastKey = v.last ? v.last.id + v.last.tile + v.round : "";
+  const openedWith = useRef(lastKey);
   // Round the shape so a small resize does not re-flow the tiles.
   const aspect = Math.round((size.w / size.h) * 4) / 4;
   const { placed, targets } = useMemo(() => layout(v, aspect), [v.line, v.up, v.down, v.spinner, v.origin, aspect]);
@@ -227,7 +234,11 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
         ))}
       </div>
       <div className="dfelt" ref={felt}>
-        {placed.map((p) => (
+        {/* A fixed order, so a tile put on the left does not make React move (and re-animate) the others. */}
+        {placed
+          .slice()
+          .sort((a, b) => (a.key < b.key ? -1 : 1))
+          .map((p) => (
           <Bone key={p.key} a={p.a} b={p.b} className="laid" style={at(p.x, p.y, p.angle)} />
         ))}
         {targets
@@ -241,7 +252,7 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
               onClick={() => play(picked!, t.arm)}
             />
           ))}
-        {v.last && v.last.points > 0 && (
+        {v.last && v.last.points > 0 && lastKey !== openedWith.current && (
           <span key={v.last.id + v.last.tile + v.round} className="points">
             +{v.last.points}
           </span>
@@ -252,7 +263,7 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
         </span>
       </div>
       <div className="dstatus">
-        {mine ? (
+        {myTurn ? (
           <span className="status mine">
             <span className="tag">Твой ход</span>
             <span className="say">
@@ -266,7 +277,7 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
         ) : v.turn ? (
           <span className="status">
             <span className="say">
-              <span className="dot" /> Ходит {v.names[v.turn]}
+              <span className="dot live" /> Ходит {v.names[v.turn]}
             </span>
           </span>
         ) : null}
@@ -289,7 +300,7 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
             const ok = mine && D.fits(v, t).length > 0;
             return (
               <button
-                key={tileKey(t)}
+                key={v.round + "-" + tileKey(t)}
                 className={"pick" + (picked === t ? " picked" : "") + (mine && !ok ? " dim" : "")}
                 disabled={!ok}
                 aria-label={"Кость " + label(t)}
@@ -316,7 +327,7 @@ function Results({ v, seated, leave, busy }: { v: View; seated: boolean; leave: 
   }, [v.nextIn]);
   const standings = [...v.players].sort((p, q) => q.score - p.score);
   return (
-    <Dialog title={over ? "Партия окончена" : "Раунд " + v.round}>
+    <Dialog title={over ? "Партия окончена" : "Раунд " + v.round + " окончен"}>
       <p className="verdict">
         {over
           ? (v.winners.length > 1 ? "Победили " : "Победил ") + v.winners.map((id) => name(v, id)).join(", ")

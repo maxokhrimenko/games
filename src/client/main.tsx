@@ -341,6 +341,8 @@ function App() {
   const close = () => open("");
   const seated = !!v?.players.some((p) => p.id === v.me && !p.left);
   const playing = v?.phase === "playing";
+  // After the deal the table stays on screen, the results open over it.
+  const atTable = !!v && v.phase !== "lobby";
   const confirm = modal === "reset" || modal === "leave" || modal === "finish" ? modal : null;
   useEffect(() => {
     if (v?.phase === "lobby" || v?.phase === "over") open("");
@@ -403,7 +405,7 @@ function App() {
           )}
         </nav>
       </header>
-      <main className={playing ? "playing" : ""}>
+      <main className={atTable ? "playing" : ""}>
         <div className="felt" aria-hidden />
         {!name ? (
           <div className="panel welcome">
@@ -427,14 +429,15 @@ function App() {
             </aside>
             {!v || v.phase === "lobby" ? (
               <Lobby v={v} seated={seated} busy={busy} />
-            ) : playing ? (
+            ) : (
               <Board
                 connected={connected}
                 finish={() => open("finish")}
                 key={v.round + "-" + v.actor}
                 v={v}
               />
-            ) : (
+            )}
+            {v && (v.phase === "roundEnd" || v.phase === "over") && (
               <Results v={v} seated={seated} leave={() => open("leave")} busy={busy} />
             )}
           </>

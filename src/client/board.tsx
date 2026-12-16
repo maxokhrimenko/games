@@ -23,6 +23,7 @@ import type { View } from "../shared/protocol.ts";
 import { Button, Dialog } from "./ui/index.tsx";
 import { act, send } from "./store.ts";
 import { Pip } from "./Pip.tsx";
+import { Offline } from "./Offline.tsx";
 const names = { H: "Червы", D: "Бубны", C: "Трефы", S: "Пики" };
 export function plural(n: number, one: string, few: string, many: string) {
   const num = Math.abs(n) % 100;
@@ -328,18 +329,6 @@ export function ActionText({ text }: { text: string }) {
     return s ? <SuitChip key={i} s={s} /> : part;
   });
 }
-function Offline({ remaining }: { remaining: number }) {
-  const [seconds, setSeconds] = useState(Math.ceil(remaining / 1000));
-  useEffect(() => {
-    const end = Date.now() + remaining;
-    const tick = () =>
-      setSeconds(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
-    tick();
-    const timer = setInterval(tick, 250);
-    return () => clearInterval(timer);
-  }, [remaining]);
-  return <> · не в сети · {seconds} с</>;
-}
 
 export function Board({
   v,
@@ -421,7 +410,7 @@ export function Board({
                   <b>{v.names[id]}</b>
                   <small>
                     {count} {plural(count, "карта", "карты", "карт")} · {score}{" "}
-                    оч.{!v.online.includes(id) && <Offline remaining={v.disconnectIn[id]} />}
+                    оч.{!v.online.includes(id) && <> · <Offline remaining={v.disconnectIn[id]} /></>}
                   </small>
                 </div>
               </div>
@@ -471,7 +460,7 @@ export function Board({
         )}
       </div>
       <div className={"status" + (mine ? " mine" : "")} role="status">
-        <Status v={v} auto={auto} />
+        {v.phase === "playing" && <Status v={v} auto={auto} />}
         {bridge && (
           <Button onClick={() => send({ t: "act", a: "bridge", call: false })}>
             Играть дальше
