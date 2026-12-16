@@ -407,7 +407,7 @@ small {
 }
 .messages {
   flex: 1;
-  overflow: auto;
+  overflow: hidden auto;
   font-size: 14px;
   display: flex;
   flex-direction: column;
@@ -600,57 +600,88 @@ small {
     transform: rotate(-720deg) scale(0.2);
   }
 }
-/* Quick replies under the chat: a row of reactions and a scrolling row of phrases. */
-.quick {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+/* Quick replies: two rows of reactions, or the phrase panel the «Фразы» button swaps in. */
 .reacts {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
 }
 .reacts button {
-  font-size: 22px;
+  font-size: 21px;
   line-height: 1;
-  padding: 4px;
+  aspect-ratio: 1;
   border-radius: 10px;
   cursor: pointer;
   transition: scale 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.15s;
 }
 .phrases {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(90deg, #000 85%, transparent);
+  max-height: 62%;
+  overflow-y: auto;
+  animation: rise 0.2s ease-out both;
 }
 .phrases button {
-  flex: none;
-  font-size: 12px;
-  padding: 5px 10px;
+  font-size: 13px;
+  padding: 6px 11px;
   border-radius: 999px;
   border: 1px solid #ffffff26;
   background: #ffffff0d;
-  color: var(--color-lilac);
+  color: #f3efff;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, border-color 0.15s, scale 0.1s;
 }
-.quick button:disabled {
+.phrases button:not(:disabled):active {
+  scale: 0.95;
+}
+.reacts button:disabled,
+.phrases button:disabled {
   opacity: 0.4;
   cursor: default;
 }
 .reacts button:not(:disabled):active {
   scale: 0.85;
 }
+.phrasebtn[aria-pressed="true"] {
+  color: var(--color-mint);
+  border-color: #68f7df59;
+}
 @media (hover: hover) {
   .reacts button:not(:disabled):hover {
-    scale: 1.3;
+    scale: 1.25;
     background: #ffffff14;
   }
   .phrases button:not(:disabled):hover {
     background: #68f7df24;
-    color: #fff;
+    border-color: #68f7df59;
+  }
+}
+[data-move="rage"] > span {
+  animation: fx-pop 0.3s ease-out both, fx-shake 0.05s 0.2s 20 alternate, fx-red 1.2s both;
+}
+[data-move="punch"] > span {
+  animation: fx-punch 0.6s cubic-bezier(0.5, 0, 0.6, 1.4) both;
+}
+@keyframes fx-red {
+  40% {
+    filter: drop-shadow(0 0 10px #ff2a2a) saturate(1.6);
+  }
+}
+@keyframes fx-punch {
+  0% {
+    transform: scale(3) rotate(-20deg);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(0.8) rotate(8deg);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: none;
   }
 }
 .messages .empty {
