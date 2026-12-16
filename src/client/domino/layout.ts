@@ -1,12 +1,17 @@
 import { halves, isDouble, type Arm, type Board } from "../../shared/domino.ts";
 
-// Where each tile lies, in cells: a tile is 2 × 1, a double always lies across its line.
-// From the anchor (the spinner, or the first tile until there is one) the arms run right, left,
-// up and down; each turns once, clockwise, so arms never cross. The table scales the result.
+// Where each tile lies, in cells (a tile is 2 × 1), counted from the first tile played.
+// A tile's place depends only on the tiles before it on its arm, so once down it never moves:
+// a move adds one tile and the table only rescales.
+// - A double lies across its line; a line turns only between two plain tiles, never at a double.
+// - The line runs right and left of the first tile, each side turning once, clockwise.
+// - The spinner's arms leave across its line. On the straight part they go up and down and turn
+//   clockwise; past a turn both bend the way the line goes. Either way no arm runs into another.
 export type Placed = { key: string; a: number; b: number; x: number; y: number; angle: number };
-export type Target = { arm: Arm; x: number; y: number; angle: number };
+export type Target = { arm: Arm; double: boolean; x: number; y: number; angle: number };
 type Vec = [number, number];
-const clockwise = ([x, y]: Vec): Vec => [-y, x];
+const cw = ([x, y]: Vec): Vec => [-y, x];
+const ccw = ([x, y]: Vec): Vec => [y, -x];
 const angleOf = ([x, y]: Vec) => Math.round((Math.atan2(y, x) * 180) / Math.PI);
 export const tileKey = (t: string) =>
   halves(t)
@@ -14,79 +19,101 @@ export const tileKey = (t: string) =>
     .join("-");
 const flip = (t: string) => t.split("-").reverse().join("-");
 
-export function layout(
-  g: Pick<Board, "line" | "origin" | "spinner" | "up" | "down">,
-  aspect: number,
-) {
+// One arm, laid tile by tile from `from`, `start` cells out along `dir`.
+function arm(from: Vec, dir: Vec, start: number, turn: Vec, limit: (d: Vec) => number, plain: boolean) {
+  let d = dir;
+  let cur: Vec = [from[0] + d[0] * start, from[1] + d[1] * start];
+  let run = 0;
+  let turned = false;
+  // Where a tile would go next, without putting it there.
+  const spot = (double: boolean) => {
+    let [e, c] = [d, cur];
+    const turns = !turned && !double && plain && run + 2 > limit(d);
+    if (turns) {
+      // Round the corner: the new tile's end meets the side of the last tile's end half.
+      e = turn;
+      c = [cur[0] - d[0] * 0.5 + e[0] * 0.5, cur[1] - d[1] * 0.5 + e[1] * 0.5];
+    }
+    const length = double ? 1 : 2;
+    return {
+      turns,
+      d: e,
+      start: c,
+      length,
+      x: c[0] + (e[0] * length) / 2,
+      y: c[1] + (e[1] * length) / 2,
+      angle: angleOf(e) + (double ? 90 : 0),
+    };
+  };
+  const put = (double: boolean) => {
+    const s = spot(double);
+    turned ||= s.turns;
+    d = s.d;
+    cur = [s.start[0] + d[0] * s.length, s.start[1] + d[1] * s.length];
+    run += s.length;
+    plain = !double;
+    return { ...s, turned };
+  };
+  return { spot, put };
+}
+
+export function layout(g: Pick<Board, "line" | "origin" | "spinner" | "up" | "down">, aspect: number) {
   const placed: Placed[] = [];
   const targets: Target[] = [];
+  const both = (a: Arm, spot: (double: boolean) => { x: number; y: number; angle: number }) => {
+    for (const double of [false, true]) {
+      const { x, y, angle } = spot(double);
+      targets.push({ arm: a, double, x, y, angle });
+    }
+  };
   if (!g.line.length) {
-    targets.push({ arm: "right", x: 0, y: 0, angle: 0 });
+    both("right", (double) => ({ x: 0, y: 0, angle: double ? 90 : 0 }));
     return { placed, targets };
   }
   // How far an arm runs before it turns, in cells: longer across a wide table, along a tall one.
   const wide = Math.round(Math.min(14, Math.max(4, 7 * aspect)));
   const tall = Math.round(Math.min(12, Math.max(4, 6 / aspect)));
-  const at = g.spinner >= 0 ? g.spinner : g.origin;
-  const anchor = g.line[at];
-  const crosswise = isDouble(anchor);
-  const [a0, b0] = halves(anchor);
-  placed.push({ key: tileKey(anchor), a: a0, b: b0, x: 0, y: 0, angle: crosswise ? 90 : 0 });
-  const arms: { arm: Arm; list: string[]; dir: Vec; start: number }[] = [
-    { arm: "right", list: g.line.slice(at + 1), dir: [1, 0], start: crosswise ? 0.5 : 1 },
+  const limit = (d: Vec) => (d[0] ? wide : tall);
+  const lay = (t: string, x: number, y: number, angle: number) => {
+    const [a, b] = halves(t);
+    placed.push({ key: tileKey(t), a, b, x, y, angle });
+  };
+  const first = g.line[g.origin];
+  const crosswise = isDouble(first);
+  lay(first, 0, 0, crosswise ? 90 : 0);
+  // The spinner: where it lies, the way its line runs there, and whether that line has turned.
+  let spinner = g.origin === g.spinner ? { at: [0, 0] as Vec, d: [1, 0] as Vec, turned: false } : null;
+  const sides = [
+    { name: "right" as const, list: g.line.slice(g.origin + 1), index: (j: number) => g.origin + 1 + j, dir: [1, 0] as Vec },
     {
-      arm: "left",
-      list: g.line.slice(0, at).reverse().map(flip),
-      dir: [-1, 0],
-      start: crosswise ? 0.5 : 1,
+      name: "left" as const,
+      list: g.line.slice(0, g.origin).reverse().map(flip),
+      index: (j: number) => g.origin - 1 - j,
+      dir: [-1, 0] as Vec,
     },
   ];
-  if (g.spinner >= 0)
-    arms.push(
-      { arm: "up", list: g.up, dir: [0, -1], start: 1 },
-      { arm: "down", list: g.down, dir: [0, 1], start: 1 },
-    );
-  for (const { arm, list, dir, start } of arms) {
-    let d = dir;
-    let cur: Vec = [d[0] * start, d[1] * start];
-    let run = 0;
-    let turned = false;
-    // Half the width of the previous tile across the line: a turn has to clear it.
-    let side = crosswise ? 1 : 0.5;
-    const fit = (double: boolean) => {
-      const lies = double;
-      const length = lies ? 1 : 2;
-      if (!turned && run + length > (d[0] ? wide : tall)) {
-        const next = clockwise(d);
-        cur = [cur[0] - d[0] * 0.5 + next[0] * side, cur[1] - d[1] * 0.5 + next[1] * side];
-        d = next;
-        turned = true;
-      }
-      return { lies, length };
-    };
-    for (const t of list) {
-      const [a, b] = halves(t);
-      const { lies, length } = fit(a === b);
-      placed.push({
-        key: tileKey(t),
-        a,
-        b,
-        x: cur[0] + (d[0] * length) / 2,
-        y: cur[1] + (d[1] * length) / 2,
-        angle: angleOf(d) + (lies ? 90 : 0),
-      });
-      cur = [cur[0] + d[0] * length, cur[1] + d[1] * length];
-      run += length;
-      side = lies ? 1 : 0.5;
-    }
-    // Where the next tile would go.
-    const { length } = fit(false);
-    targets.push({
-      arm,
-      x: cur[0] + (d[0] * length) / 2,
-      y: cur[1] + (d[1] * length) / 2,
-      angle: angleOf(d),
+  for (const { name, list, index, dir } of sides) {
+    const walk = arm([0, 0], dir, crosswise ? 0.5 : 1, cw(dir), limit, !crosswise);
+    list.forEach((t, j) => {
+      const s = walk.put(isDouble(t));
+      lay(t, s.x, s.y, s.angle);
+      if (index(j) === g.spinner) spinner = { at: [s.x, s.y], d: s.d, turned: s.turned };
     });
+    both(name, walk.spot);
+  }
+  if (spinner) {
+    const { at, d, turned } = spinner;
+    const branches = turned
+      ? ([["up", ccw(d), d], ["down", cw(d), d]] as const)
+      : ([["up", [0, -1], [1, 0]], ["down", [0, 1], [-1, 0]]] as const);
+    for (const [name, dir, turn] of branches) {
+      const walk = arm(at, dir as Vec, 1, turn as Vec, limit, false);
+      for (const t of g[name]) {
+        const s = walk.put(isDouble(t));
+        lay(t, s.x, s.y, s.angle);
+      }
+      both(name, walk.spot);
+    }
   }
   return { placed, targets };
 }

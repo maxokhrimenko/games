@@ -210,8 +210,9 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
   // The "+N" of the move that was already on the table when the board opened is not news.
   const lastKey = v.last ? v.last.id + v.last.tile + v.round : "";
   const openedWith = useRef(lastKey);
-  // Round the shape so a small resize does not re-flow the tiles.
-  const aspect = Math.round((size.w / size.h) * 4) / 4;
+  // Only the table's rough shape decides where lines turn, so a small resize never re-flows the tiles.
+  const ratio = size.w / size.h;
+  const aspect = ratio > 1.4 ? 2 : ratio < 0.75 ? 0.5 : 1;
   const { placed, targets } = useMemo(() => layout(b, aspect), [b.line, b.up, b.down, b.spinner, b.origin, aspect]);
   const box = bounds(placed, targets);
   // Fit the layout into the felt; a short line keeps a comfortable tile size.
@@ -280,7 +281,7 @@ function Board({ v, connected, finish }: { v: View; connected: boolean; finish: 
         ))}
         </div>
         {targets
-          .filter((t) => arms.includes(t.arm))
+          .filter((t) => arms.includes(t.arm) && t.double === D.isDouble(picked!))
           .map((t) => (
             <button
               key={t.arm}
