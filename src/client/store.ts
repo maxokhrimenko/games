@@ -15,6 +15,8 @@ let state: {
   server?: View;
   connected: boolean;
   name: string;
+  // The lobby action sent and not yet answered: its button shows a spinner.
+  busy?: string;
 } = {
   connected: false,
   name: localStorage.name || "",
@@ -54,16 +56,16 @@ function connect() {
     if (msg.t === "ping") return;
     if (msg.t === "error") {
       unconfirmed = [];
-      update({ view: state.server });
+      update({ view: state.server, busy: undefined });
       return toast.error(msg.msg);
     }
     delay = 500;
     unconfirmed = unconfirmed.filter((a) => a.seq! > msg.ack);
-    update({ view: replay(msg), server: msg, connected: true });
+    update({ view: replay(msg), server: msg, connected: true, busy: undefined });
   };
   socket.onclose = () => {
     unconfirmed = [];
-    update({ view: state.server, connected: false });
+    update({ view: state.server, connected: false, busy: undefined });
     setTimeout(connect, delay);
     delay = Math.min(delay * 2, 5000);
   };
@@ -158,5 +160,7 @@ function predict(v: View, msg: Action): View | undefined {
 }
 export const act = (
   a: Exclude<Action["a"], "play" | "eight" | "suit" | "bridge">,
-) => send({ t: "act", a });
+) => {
+  if (send({ t: "act", a }) && state.view?.phase !== "playing") update({ busy: a });
+};
 if (state.name) connect();

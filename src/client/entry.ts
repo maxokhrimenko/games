@@ -1,15 +1,17 @@
 // One app, one page per game: load only the code of the page that is open.
+// The styles are imported here so the build links them in <head> for the first paint.
+import "./style.css";
+
+document.documentElement.classList.add("intro");
+setTimeout(() => document.documentElement.classList.remove("intro"), 1200);
+
 const page = location.pathname.replace(/\/+$/, "") || "/";
 if (page === "/bridge") {
   document.title = "Бридж · Игры";
   import("./main.tsx");
 } else import("./home.tsx");
 
-// Moving between games reloads the page: cover it with the loader at once.
-const leaving = document.createElement("div");
-leaving.className = "boot leaving";
-leaving.innerHTML =
-  '<div class="boot-deck"><i></i><i></i><i></i></div><span>Раскладываем стол…</span>';
+// Moving between games reloads the page: let the current one fade out first.
 addEventListener("click", (e) => {
   const link = (e.target as Element).closest?.("a");
   if (
@@ -24,8 +26,10 @@ addEventListener("click", (e) => {
   )
     return;
   e.preventDefault();
-  document.body.append(leaving);
-  setTimeout(() => location.assign(link.href), 180);
+  document.documentElement.classList.add("leaving");
+  setTimeout(() => location.assign(link.href), 160);
 });
-// Back/forward may restore this page from cache with the loader still on.
-addEventListener("pageshow", () => leaving.remove());
+// Back/forward may restore this page from cache mid-fade.
+addEventListener("pageshow", () =>
+  document.documentElement.classList.remove("leaving"),
+);

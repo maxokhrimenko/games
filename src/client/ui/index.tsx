@@ -22,10 +22,15 @@ const button = cva(
 export function Button({
   className,
   tone,
+  busy,
   ...props
-}: ComponentProps<"button"> & VariantProps<typeof button>) {
+}: ComponentProps<"button"> & VariantProps<typeof button> & { busy?: boolean }) {
   return (
-    <button className={twMerge(clsx(button({ tone }), className))} {...props} />
+    <button
+      className={twMerge(clsx(button({ tone }), className))}
+      aria-busy={busy || undefined}
+      {...props}
+    />
   );
 }
 export function Input(props: ComponentProps<"input">) {
