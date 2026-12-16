@@ -1,0 +1,39 @@
+# Push to main → build the image, push it, deploy Cloud Run.
+# One instance on purpose: the table lives in that process's memory.
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}:${SHORT_SHA}", "."]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "${_IMAGE}:${SHORT_SHA}"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:578.0.0-slim@sha256:70f3244ccf80a83c23805b5ff9f0b1a88d57b3fd07831d57a311e70625b289e9
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - bridge
+      - --image=${_IMAGE}:${SHORT_SHA}
+      - --region=europe-west1
+      - --allow-unauthenticated
+      - --port=8080
+      - --cpu=1
+      - --memory=512Mi
+      - --min-instances=0
+      - --max-instances=1
+      - --concurrency=1000
+      - --timeout=3600
+      - --execution-environment=gen2
+      - --quiet
+
+substitutions:
+  _IMAGE: europe-west1-docker.pkg.dev/${PROJECT_ID}/bridge/bridge
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  dynamicSubstitutions: true
+
+timeout: 1200s
