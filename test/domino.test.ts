@@ -100,9 +100,22 @@ describe("rounds", () => {
     const placed = g.line[0];
     expect(Object.values(g.hands).flat().length + g.bank.length).toBe(27);
     expect(g.line.length).toBe(1);
-    const doubles = [...Object.values(g.hands).flat(), placed].filter(D.isDouble);
+    const doubles = [...Object.values(g.hands).flat(), placed].filter((t) => D.isDouble(t) && t !== "0-0");
     if (doubles.length) expect(D.isDouble(placed)).toBe(true);
     for (const t of doubles) expect(+t[0]).toBeGreaterThanOrEqual(+placed[0]);
+  });
+  test("0-0 never opens: not as the lowest double, not as the starter's free choice", () => {
+    for (let i = 0; i < 200; i++) {
+      const g = D.createLobby();
+      for (const id of ["a", "b", "c", "d"]) D.join(g, id);
+      D.startGame(g);
+      expect(g.line[0]).not.toBe("0-0");
+    }
+    const g = table({ a: ["0-0", "2-5"], b: ["1-1"] });
+    expect(D.fits(g, "0-0")).toEqual([]);
+    expect(() => D.play(g, "a", "0-0", "right")).toThrow();
+    D.play(g, "a", "2-5", "right");
+    expect(g.line).toEqual(["2-5"]);
   });
   test("four players take the whole set", () => {
     const g = D.createLobby();
