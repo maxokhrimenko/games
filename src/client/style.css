@@ -1098,21 +1098,43 @@ small {
   width: 36%;
   height: 36%;
 }
+/* The turn row: the status is centred in what is left above, the play button keeps
+   one fixed spot at the bottom of the row, right above the hand, whatever the status says. */
 .turnbox {
   grid-row: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
   gap: 8px;
-  max-width: 100%;
   z-index: 2;
 }
+.turnbox .status {
+  align-self: center;
+}
 .turnbox .put {
-  min-width: 190px;
-  min-height: 42px;
+  width: 200px;
+  min-height: 44px;
   padding-block: 8px;
   text-transform: uppercase;
   font-size: 16px;
+  letter-spacing: 0.04em;
+  /* Green "go", apart from the gold status, the teal draw and the pink Bridge. */
+  background: linear-gradient(#4ae896, #22b468);
+  color: #052417;
+  box-shadow:
+    0 5px 0 #11743f,
+    0 12px 22px #05031099;
+}
+/* Nothing picked yet: still a raised button in its place, just quiet. */
+.turnbox .put:disabled {
+  background: #1d1236f2;
+  color: #7ff0b4b3;
+  border: 1.5px solid #4ae89673;
+  box-shadow:
+    0 5px 0 #0b0717,
+    0 12px 22px #05031080;
 }
 .status {
   border-radius: 999px;
@@ -2026,14 +2048,16 @@ small {
   .status small {
     font-size: 10px;
   }
-  /* No height to spare: the play button sits beside the status. */
+  /* No height to spare: the play button keeps a fixed spot at the right of the row. */
   .turnbox {
-    flex-direction: row;
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
   .turnbox .put {
-    min-width: 0;
-    min-height: 32px;
-    padding: 4px 14px;
+    width: 118px;
+    min-height: 34px;
+    padding: 4px 8px;
     font-size: 12px;
   }
   .status {
