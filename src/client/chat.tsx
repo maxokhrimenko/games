@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ChatTeardropText, ChatsCircle, PaperPlaneRight } from "@phosphor-icons/react";
 import { Button, Input } from "./ui/index.tsx";
 
@@ -163,6 +163,34 @@ export function Chat({
         </Button>
       </form>
     </>
+  );
+}
+
+// The last move, a card of its own under the chat: who did what, and what followed.
+// Names wear the same colours as their chat bubbles.
+export function LastMove({
+  me,
+  rows,
+}: {
+  me: string;
+  rows: { id: string; name: string; text: ReactNode; gain?: number }[];
+}) {
+  return (
+    <div className="last">
+      <small>Последний ход</small>
+      {rows.map((r, i) => (
+        <p key={i}>
+          <span
+            className={r.id === me ? "who mine" : "who"}
+            style={r.id === me ? undefined : ({ "--who": hue(r.id) } as CSSProperties)}
+          >
+            {r.name}
+          </span>{" "}
+          {r.text}
+          {!!r.gain && <span className="gain">+{r.gain}</span>}
+        </p>
+      ))}
+    </div>
   );
 }
 

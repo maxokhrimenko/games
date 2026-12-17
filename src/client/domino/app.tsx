@@ -14,7 +14,7 @@ import * as D from "../../shared/domino.ts";
 import type { DominoView as View } from "../../shared/protocol.ts";
 import { Button, Dialog, Input, Tooltip, GamesLink } from "../ui/index.tsx";
 import { Avatar, plural } from "../board.tsx";
-import { Chat } from "../chat.tsx";
+import { Chat, LastMove } from "../chat.tsx";
 import { Offline } from "../Offline.tsx";
 import { Bone } from "./Bone.tsx";
 import { bounds, layout, tileKey } from "./layout.ts";
@@ -40,17 +40,13 @@ function TableChat({ v }: { v: View }) {
 function Last({ v }: { v: View }) {
   const last = v.last!;
   return (
-    <div className="last">
-      <p>
-        <b>{v.names[last.id]}</b> {last.text}
-        {last.points > 0 && <b className="gain"> +{last.points}</b>}
-      </p>
-      {last.after.map((n, i) => (
-        <p key={i}>
-          <b>{v.names[n.id]}</b> {n.text}
-        </p>
-      ))}
-    </div>
+    <LastMove
+      me={v.me}
+      rows={[
+        { id: last.id, name: v.names[last.id], text: last.text, gain: last.points },
+        ...last.after.map((n) => ({ id: n.id, name: v.names[n.id], text: n.text })),
+      ]}
+    />
   );
 }
 function Name({ done }: { done: () => void }) {
