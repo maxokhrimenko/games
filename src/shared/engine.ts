@@ -184,9 +184,12 @@ export function canAct(g: Board, id: string) {
 function requireTurn(g: Game, id: string) {
   if (!canAct(g, id)) throw Error("Сейчас не твой ход");
 }
+// Four of a kind on top of the pile allows a Bridge call; four sixes never do,
+// a six always has to be covered.
 function four(g: Board) {
   return (
     g.pile.length >= 4 &&
+    rank(g.pile.at(-1)!) !== "6" &&
     g.pile.slice(-4).every((c) => rank(c) === rank(g.pile.at(-1)!))
   );
 }
