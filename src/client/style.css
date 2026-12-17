@@ -909,14 +909,28 @@ small {
   margin-top: 4dvh;
 }
 .deck {
-  box-shadow:
-    0 2px #322243,
-    0 4px #fff,
-    0 6px #332341,
-    0 8px #e9d8f5,
-    0 10px #35243e,
-    0 12px #ffdccc,
-    0 16px 12px #060721aa;
+  transition: box-shadow 0.3s ease-out;
+}
+/* The last cards: the counter turns red and pulses. */
+.deck.low b {
+  background:
+    radial-gradient(circle, #5a0f24 54%, transparent 55%),
+    repeating-conic-gradient(#ff4d6d 0 15deg, #ffe3e8 15deg 30deg);
+  animation: deck-low 1s ease-in-out infinite;
+}
+@keyframes deck-low {
+  50% {
+    scale: 1.15;
+  }
+}
+/* No cards left: an empty place on the cloth. */
+.deck.empty {
+  background: none;
+  border: 2px dashed #ffffff55;
+}
+.deck.empty::before,
+.deck.empty::after {
+  display: none;
 }
 .fan button > b {
   border-radius: 50%;
