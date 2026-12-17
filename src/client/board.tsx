@@ -337,6 +337,18 @@ export function ActionText({ text }: { text: string }) {
   });
 }
 
+// The deck's side grows with what is left in it: one strip for every two cards,
+// card edges and gaps in turn, and a shadow under the lowest.
+function deckEdge(left: number) {
+  const strips = Math.ceil(left / 2);
+  if (!strips) return "none";
+  const step = "var(--size) * 0.022";
+  const edges = Array.from(
+    { length: strips },
+    (_, i) => `0 calc(${step} * ${i + 1}) ${i % 2 ? "#e9d8f5" : "#35243e"}`,
+  );
+  return [...edges, `0 calc(${step} * ${strips} + 6px) 12px #060721aa`].join(", ");
+}
 export function Board({
   v,
   connected,
@@ -448,7 +460,12 @@ export function Board({
         })}
       </div>
       <div className="center" style={{ "--n": Math.max(0, run.length - 1) } as CSSProperties}>
-        <div className="deck back" aria-busy={unseen}>
+        <div
+          className={"deck back" + (!v.deck ? " empty" : v.deck <= 5 ? " low" : "")}
+          style={{ boxShadow: deckEdge(v.deck) }}
+          aria-busy={unseen}
+          aria-label={"В колоде " + v.deck}
+        >
           <b>{v.deck}</b>
         </div>
         <div className="pile">
