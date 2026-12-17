@@ -401,6 +401,8 @@ export function Board({
     ...v.players.slice(0, Math.max(index, 0)),
   ].filter((p) => !p.left);
   const top = v.pile.at(-1)!;
+  // The current run fans out on the pile; a single card lies on the stack as before.
+  const run = v.run.length > 1 && v.run.at(-1) === top ? v.run.slice(-6) : [];
   const finishButton = me && others.every(p => !v.online.includes(p.id)) && (
     <Button disabled={!connected} onClick={finish}>Завершить партию</Button>
   );
@@ -445,16 +447,32 @@ export function Board({
           );
         })}
       </div>
-      <div className="center">
+      <div className="center" style={{ "--n": Math.max(0, run.length - 1) } as CSSProperties}>
         <div className="deck back" aria-busy={unseen}>
           <b>{v.deck}</b>
         </div>
         <div className="pile">
-          {v.pile.slice(-5).map((c, i) => (
-            <div key={c} style={{ rotate: ((i * 17) % 24) - 9 + "deg" }}>
-              <Card c={c} />
-            </div>
-          ))}
+          {v.run.length > 1 && (
+            <span className="runcount" key={"n" + v.run.length} aria-label={"Положено подряд: " + v.run.length}>
+              ×{v.run.length}
+            </span>
+          )}
+          {[...v.pile.slice(-5).filter((c) => !run.includes(c)).slice(-2), ...run].map((c, i, all) => {
+            const j = run.indexOf(c);
+            return (
+              <div
+                key={c}
+                style={
+                  j < 0
+                    ? { rotate: ((i * 17) % 24) - 9 + "deg" }
+                    : ({ "--i": j, rotate: (j - (run.length - 1) / 2) * 5 + "deg" } as CSSProperties)
+                }
+                className={j < 0 && all.length > i + 1 && run.length ? "under" : undefined}
+              >
+                <Card c={c} />
+              </div>
+            );
+          })}
         </div>
         {rank(top) === "J" && !v.opening && !v.choice && (
           <span
@@ -468,6 +486,11 @@ export function Board({
       </div>
       <div className={"status" + (mine ? " mine" : "")} role="status">
         {v.phase === "playing" && <Status v={v} auto={auto} />}
+        {v.phase !== "playing" && v.result && (
+          <span>
+            {v.names[v.result.winner]} {v.result.kind === "bridge" ? "сказал «Бридж!»" : "вышел первым"}
+          </span>
+        )}
         {bridge && (
           <Button onClick={() => send({ t: "act", a: "bridge", call: false })}>
             Играть дальше

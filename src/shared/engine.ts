@@ -52,6 +52,10 @@ export type Board = {
   winners: string[];
   losers: string[];
   last: { id: string; text: string } | null;
+  // The cards one player has put down in a row, while the others are skipped; a pass or
+  // another player's card starts over. The table fans them out.
+  run: string[];
+  runBy: string | null;
 };
 export type Game = Board & {
   hands: Record<string, string[]>;
@@ -76,6 +80,8 @@ export function createLobby(): Game {
     winners: [],
     losers: [],
     last: null,
+    run: [],
+    runBy: null,
     hands: {},
     deck: [],
     pending: null,
@@ -144,6 +150,8 @@ function deal(g: Game, rng: () => number) {
     );
   const first = g.deck.pop()!;
   g.pile = [first];
+  g.run = [first];
+  g.runBy = starter;
   g.suit = suit(first);
   g.cover = rank(first) === "6";
   if (!g.cover) g.opening = first;
@@ -198,6 +206,9 @@ export function play(g: Game, id: string, list: string[], rng = Math.random) {
   g.opening = null;
   g.hands[id] = g.hands[id].filter((c) => !ordered.includes(c));
   g.pile.push(...ordered);
+  if (g.runBy !== id) g.run = [];
+  g.runBy = id;
+  g.run.push(...ordered);
   const top = ordered.at(-1)!;
   g.suit = suit(top);
   g.drawn = g.stuck = false;
@@ -311,6 +322,7 @@ export function draw(g: Game, id: string, rng = Math.random) {
       id,
       text: (got ? "взял карту" : "карт нет") + ", ходить нечем — ход дальше",
     };
+    endRun(g);
     advance(g, next(g));
   } else {
     g.stuck = !got;
@@ -331,7 +343,12 @@ export function pass(g: Game, id: string, rng = Math.random) {
   if (g.cover && !g.stuck) throw Error("Шестёрку нужно покрыть");
   if (!g.cover && !g.drawn) throw Error("Сначала положи или возьми карту");
   g.last = { id, text: "пас" };
+  endRun(g);
   advance(g, next(g));
+}
+function endRun(g: Game) {
+  g.run = [];
+  g.runBy = null;
 }
 function endRound(g: Game, winner: string, kind: Result["kind"]) {
   const rows = active(g).map((p) => {

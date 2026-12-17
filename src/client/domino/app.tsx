@@ -12,9 +12,9 @@ import {
 } from "@phosphor-icons/react";
 import * as D from "../../shared/domino.ts";
 import type { DominoView as View } from "../../shared/protocol.ts";
-import { Button, Dialog, Input, Tooltip, GamesLink } from "../ui/index.tsx";
+import { Button, Dialog, Input, Tooltip, GamesLink, NextRound, useEnded } from "../ui/index.tsx";
 import { Avatar, plural } from "../board.tsx";
-import { Chat } from "../chat.tsx";
+import { Chat, LastMove } from "../chat.tsx";
 import { Offline } from "../Offline.tsx";
 import { Bone } from "./Bone.tsx";
 import { bounds, layout, tileKey } from "./layout.ts";
@@ -40,17 +40,13 @@ function TableChat({ v }: { v: View }) {
 function Last({ v }: { v: View }) {
   const last = v.last!;
   return (
-    <div className="last">
-      <p>
-        <b>{v.names[last.id]}</b> {last.text}
-        {last.points > 0 && <b className="gain"> +{last.points}</b>}
-      </p>
-      {last.after.map((n, i) => (
-        <p key={i}>
-          <b>{v.names[n.id]}</b> {n.text}
-        </p>
-      ))}
-    </div>
+    <LastMove
+      me={v.me}
+      rows={[
+        { id: last.id, name: v.names[last.id], text: last.text, gain: last.points },
+        ...last.after.map((n) => ({ id: n.id, name: v.names[n.id], text: n.text })),
+      ]}
+    />
   );
 }
 function Name({ done }: { done: () => void }) {
@@ -451,12 +447,12 @@ function Results({ v, seated, leave, busy }: { v: View; seated: boolean; leave: 
           </div>
         </>
       ) : (
-        <div className="foot">
-          <span className="countdown">
-            Следующий раунд через <b>{seconds}</b>
-          </span>
-          {seated && <Button onClick={leave}>Выйти из партии</Button>}
-        </div>
+        <NextRound
+          seconds={seconds}
+          next={seated ? () => act("next") : undefined}
+          busy={busy === "next"}
+          leave={seated ? leave : undefined}
+        />
       )}
     </Dialog>
   );
@@ -494,6 +490,7 @@ function Rules() {
 }
 function App() {
   const { view: v, connected, name: me, busy } = useTable();
+  const ended = useEnded(v?.phase === "roundEnd" || v?.phase === "over");
   const [modal, open] = useState("");
   const close = () => open("");
   const seated = !!v?.players.some((p) => p.id === v.me && !p.left);
@@ -583,7 +580,7 @@ function App() {
                 <Board v={v} connected={connected} finish={() => open("finish")} />
               </section>
             )}
-            {v && (v.phase === "roundEnd" || v.phase === "over") && (
+            {v && ended && (
               <Results v={v} seated={seated} leave={() => open("leave")} busy={busy} />
             )}
           </>

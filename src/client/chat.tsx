@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ChatTeardropText, ChatsCircle, PaperPlaneRight } from "@phosphor-icons/react";
 import { Button, Input } from "./ui/index.tsx";
 
@@ -21,19 +21,22 @@ const reactions: Record<string, { move: string; bit: string; arc: [number, numbe
   "💩": { move: "drop", bit: "🪰", arc: [200, 340], count: 3 },
 };
 const phrases = [
+  "Это пизда, ха-ха 😂",
+  "Ещё посидим, посидим 🪑",
+  "Иииидиии нааааахуй, долбоёёёб 💪🏻🤛🏻",
+  "Чел, ты в минусе 📉",
+  "Можно, а зачем? 🤔",
+  "Сикс-севен 🤙",
+  "Вот такая соба хуйнячка 🐶",
+  "Бурмалда 🚗",
   "Лови пачку 😈",
   "Ну ты жук 🪲",
   "Ходи уже 🐢",
-  "Везёт же 🍀",
   "Ой всё 🙄",
   "ГГ 🤝",
   "Крыса! 🐀",
-  "Это было подло 😤",
-  "Я тебе это припомню 🤬",
   "Ща будет больно 👊",
-  "Держи, не обляпайся 💩",
   "Ты труп 💀",
-  "Сам такой 😡",
   "Не плачь 😭",
 ];
 
@@ -113,29 +116,25 @@ export function Chat({
           <p className="empty">Здесь можно переписываться до конца партии.</p>
         )}
       </div>
-      {phrasesOpen ? (
+      {/* Stays open while you send, so phrases can be fired one after another. */}
+      {phrasesOpen && (
         <div className="phrases">
           {phrases.map((p) => (
-            <button
-              key={p}
-              type="button"
-              disabled={!enabled}
-              onClick={() => send(p) && setPhrasesOpen(false)}
-            >
+            <button key={p} type="button" disabled={!enabled} onClick={() => send(p)}>
               {p}
             </button>
           ))}
         </div>
-      ) : (
-        <div className="reacts">
-          {Object.keys(reactions).map((e) => (
-            <button key={e} type="button" className="emoji" disabled={!enabled} onClick={() => send(e)}>
-              {e}
-            </button>
-          ))}
-        </div>
       )}
+      <div className="reacts">
+        {Object.keys(reactions).map((e) => (
+          <button key={e} type="button" className="emoji" disabled={!enabled} onClick={() => send(e)}>
+            {e}
+          </button>
+        ))}
+      </div>
       <form
+        className="sendrow"
         onSubmit={(e) => {
           e.preventDefault();
           const input = e.currentTarget.elements.namedItem("message") as HTMLInputElement;
@@ -163,6 +162,34 @@ export function Chat({
         </Button>
       </form>
     </>
+  );
+}
+
+// The last move, a card of its own under the chat: who did what, and what followed.
+// Names wear the same colours as their chat bubbles.
+export function LastMove({
+  me,
+  rows,
+}: {
+  me: string;
+  rows: { id: string; name: string; text: ReactNode; gain?: number }[];
+}) {
+  return (
+    <div className="last">
+      <small>Последний ход</small>
+      {rows.map((r, i) => (
+        <p key={i}>
+          <span
+            className={r.id === me ? "who mine" : "who"}
+            style={r.id === me ? undefined : ({ "--who": hue(r.id) } as CSSProperties)}
+          >
+            {r.name}
+          </span>{" "}
+          {r.text}
+          {!!r.gain && <span className="gain">+{r.gain}</span>}
+        </p>
+      ))}
+    </div>
   );
 }
 

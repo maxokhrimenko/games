@@ -11,10 +11,10 @@ import {
   Plus,
 } from "@phosphor-icons/react";
 import type { View } from "../shared/protocol.ts";
-import { Button, Dialog, Input, Tooltip, GamesLink } from "./ui/index.tsx";
+import { Button, Dialog, Input, Tooltip, GamesLink, NextRound, useEnded } from "./ui/index.tsx";
 import { Board, Avatar, Mini, ActionText } from "./board.tsx";
 import { act, send, rename, useTable } from "./store.ts";
-import { Chat } from "./chat.tsx";
+import { Chat, LastMove } from "./chat.tsx";
 
 // The chat, and under it, in a bubble of its own, the last move.
 function TableChat({ v }: { v: View }) {
@@ -27,9 +27,11 @@ function TableChat({ v }: { v: View }) {
         send={(text) => send({ t: "chat", text })}
       />
       {v.last && (
-        <p className="last" key={v.last.id + v.last.text}>
-          <b>{v.names[v.last.id]}</b> <ActionText text={v.last.text} />
-        </p>
+        <LastMove
+          key={v.last.id + v.last.text}
+          me={v.me}
+          rows={[{ id: v.last.id, name: v.names[v.last.id], text: <ActionText text={v.last.text} /> }]}
+        />
       )}
     </>
   );
@@ -328,18 +330,19 @@ function Results({
           </div>
         </>
       ) : (
-        <div className="foot">
-          <span className="countdown">
-            Следующий раунд через <b>{seconds}</b>
-          </span>
-          {seated && <Button onClick={leave}>Выйти из партии</Button>}
-        </div>
+        <NextRound
+          seconds={seconds}
+          next={seated ? () => act("next") : undefined}
+          busy={busy === "next"}
+          leave={seated ? leave : undefined}
+        />
       )}
     </Dialog>
   );
 }
 function App() {
   const { view: v, connected, name, busy } = useTable();
+  const ended = useEnded(v?.phase === "roundEnd" || v?.phase === "over");
   const [modal, open] = useState("");
   const close = () => open("");
   const seated = !!v?.players.some((p) => p.id === v.me && !p.left);
@@ -443,7 +446,7 @@ function App() {
                 v={v}
               />
             )}
-            {v && (v.phase === "roundEnd" || v.phase === "over") && (
+            {v && ended && (
               <Results v={v} seated={seated} leave={() => open("leave")} busy={busy} />
             )}
           </>

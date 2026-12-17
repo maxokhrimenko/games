@@ -60,7 +60,7 @@ type Seats<A> = {
 type Incoming<A> =
   | { t: "hello"; pid: string; name: string }
   | { t: "chat"; text: string }
-  | (A & { t: "act"; seq?: number });
+  | (A & { t: "act"; a: string; seq?: number });
 // Every game is one table in memory behind its own socket path.
 export function attach(server: Server) {
   const rooms: Record<string, WebSocketServer> = {
@@ -99,7 +99,9 @@ function room<A>(
   function broadcast(onlyActor?: string) {
     if (table.game.phase === "roundEnd") {
       if (!table.nextAt) {
-        table.nextAt = Date.now() + 3000;
+        // The client shows the results 1.5 s after the round ends, so the last card is seen;
+        // then 5 s of countdown are left.
+        table.nextAt = Date.now() + 6500;
         roundTimer = setTimeout(() => {
           try {
             table.nextRound();
@@ -107,7 +109,7 @@ function room<A>(
           } catch (error) {
             console.error(error);
           }
-        }, 3000);
+        }, 6500);
       }
     } else {
       clearTimeout(roundTimer);
@@ -155,6 +157,9 @@ function room<A>(
               throw Error("Сначала кто-то должен сесть за стол");
             table.chat.push({ id: me, name: table.names[me], text: msg.text, n: ++said });
             if (table.chat.length > 80) table.chat.shift();
+          } else if (msg.a === "next") {
+            // Any seated player can skip the wait for the next round.
+            if (table.game.phase === "roundEnd" && table.seated(me)) table.nextRound();
           } else {
             const onlyActor = table.act(me, msg as A & { t: "act" });
             if (msg.seq !== undefined) acks.set(client, msg.seq);

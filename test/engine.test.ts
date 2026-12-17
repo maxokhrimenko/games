@@ -273,3 +273,21 @@ it("with a short deck the actual number drawn is reported", () => {
   E.play(g, "a", ["QS"]);
   expect(g.last?.text).toBe("берёт 1 (дама ♠)");
 });
+it("a run grows while the others are skipped and restarts on another player's card or a pass", () => {
+  const g = table(["AH", "AS", "AC", "9C", "KH"], "KC");
+  E.play(g, "a", ["AH", "AS", "AC"]);
+  expect(g.turn).toBe("a");
+  const aces = g.pile.slice(-3);
+  expect(g.run).toEqual(aces);
+  const nine = "9" + g.suit;
+  g.hands.a = [nine, "KH"];
+  E.play(g, "a", [nine]);
+  expect(g.run).toEqual([...aces, nine]);
+  const other = ["9C", "9D", "9H", "9S"].find((c) => c !== nine)!;
+  g.hands.b = [other, "QD"];
+  E.play(g, "b", [other]);
+  expect(g.run).toEqual([other]);
+  E.draw(g, "c");
+  if (g.turn === "c") E.pass(g, "c");
+  expect(g.run).toEqual([]);
+});
