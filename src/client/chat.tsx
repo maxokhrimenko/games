@@ -113,29 +113,25 @@ export function Chat({
           <p className="empty">Здесь можно переписываться до конца партии.</p>
         )}
       </div>
-      {phrasesOpen ? (
+      {/* Stays open while you send, so phrases can be fired one after another. */}
+      {phrasesOpen && (
         <div className="phrases">
           {phrases.map((p) => (
-            <button
-              key={p}
-              type="button"
-              disabled={!enabled}
-              onClick={() => send(p) && setPhrasesOpen(false)}
-            >
+            <button key={p} type="button" disabled={!enabled} onClick={() => send(p)}>
               {p}
             </button>
           ))}
         </div>
-      ) : (
-        <div className="reacts">
-          {Object.keys(reactions).map((e) => (
-            <button key={e} type="button" className="emoji" disabled={!enabled} onClick={() => send(e)}>
-              {e}
-            </button>
-          ))}
-        </div>
       )}
+      <div className="reacts">
+        {Object.keys(reactions).map((e) => (
+          <button key={e} type="button" className="emoji" disabled={!enabled} onClick={() => send(e)}>
+            {e}
+          </button>
+        ))}
+      </div>
       <form
+        className="sendrow"
         onSubmit={(e) => {
           e.preventDefault();
           const input = e.currentTarget.elements.namedItem("message") as HTMLInputElement;

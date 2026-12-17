@@ -2,9 +2,48 @@ import { Dialog as D, Tooltip as T } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { twMerge } from "tailwind-merge";
 import { clsx } from "clsx";
-import type { ComponentProps, ReactNode, ReactElement } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode, type ReactElement } from "react";
 import { SquaresFour, X } from "@phosphor-icons/react";
 
+// True once a round has ended and its last move has been on the table for a moment;
+// an end already there when the page opens shows at once.
+export function useEnded(ended: boolean) {
+  const [shown, setShown] = useState(ended);
+  useEffect(() => {
+    if (!ended) return setShown(false);
+    const wait = setTimeout(() => setShown(true), 1500);
+    return () => clearTimeout(wait);
+  }, [ended]);
+  return ended && shown;
+}
+// The round results' footer: countdown, next round, leave.
+export function NextRound({
+  seconds,
+  next,
+  busy,
+  leave,
+}: {
+  seconds: number;
+  next?: () => void;
+  busy: boolean;
+  leave?: () => void;
+}) {
+  return (
+    <div className="foot">
+      <span className="countdown">
+        Следующий раунд через <b>{seconds}</b>
+      </span>
+      {leave && (
+        <Button onClick={leave}>Выйти</Button>
+      )}
+      {next && (
+        <Button tone="gold" busy={busy} onClick={next}>
+          Следующий раунд
+        </Button>
+      )}
+    </div>
+  );
+}
 const button = cva(
   "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-sm transition-[filter,translate,box-shadow] duration-100 enabled:cursor-pointer enabled:hover:brightness-110 enabled:active:translate-y-0.5 enabled:active:shadow-none disabled:cursor-default",
   {
