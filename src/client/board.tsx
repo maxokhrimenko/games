@@ -573,7 +573,7 @@ export function Board({
             >
               Бридж{bridge && "!"}
             </Button>
-            {!bridge && <small>Загорится, когда на столе 4 одинаковых</small>}
+            {!bridge && <small>Загорится, когда на столе 4 одинаковых (не шестёрки)</small>}
           </div>
           <div
             className={

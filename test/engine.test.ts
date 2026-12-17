@@ -291,3 +291,10 @@ it("a run grows while the others are skipped and restarts on another player's ca
   if (g.turn === "c") E.pass(g, "c");
   expect(g.run).toEqual([]);
 });
+it("four sixes never allow a Bridge call: the six still has to be covered", () => {
+  const g = table(["6S", "6D", "6C", "KH"], "6H");
+  E.play(g, "a", ["6S", "6D", "6C"]);
+  expect(g.bridge).toBe(false);
+  expect(g.cover).toBe(true);
+  expect(g.turn).toBe("a");
+});
