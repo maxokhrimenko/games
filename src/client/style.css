@@ -266,7 +266,7 @@ main {
   position: relative;
   display: grid;
   grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
-  grid-template-rows: 27% 29% 12% 24% 8%;
+  grid-template-rows: 23% 28% 16% 25% 8%;
   padding: 0 var(--gap);
   column-gap: 16px;
   isolation: isolate;
@@ -810,7 +810,7 @@ aside > .last {
 .opponents,
 .center,
 .hand,
-.status,
+.turnbox,
 .self {
   grid-column: 2;
   min-width: 0;
@@ -1098,8 +1098,23 @@ small {
   width: 36%;
   height: 36%;
 }
-.status {
+.turnbox {
   grid-row: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  z-index: 2;
+}
+.turnbox .put {
+  min-width: 190px;
+  min-height: 42px;
+  padding-block: 8px;
+  text-transform: uppercase;
+  font-size: 16px;
+}
+.status {
   border-radius: 999px;
   padding: 6px 18px 6px 6px;
   min-height: 48px;
@@ -1641,7 +1656,7 @@ small {
   }
   .opponents,
   .center,
-  .status,
+  .turnbox,
   .hand,
   .self {
     grid-column: 1;
@@ -1720,7 +1735,7 @@ small {
   }
   main {
     grid-template-columns: 100%;
-    grid-template-rows: 21% 21% 9% 17% 25% 7%;
+    grid-template-rows: 21% 21% 15% 11% 25% 7%;
     min-height: 605px;
     overflow: hidden;
   }
@@ -1778,7 +1793,7 @@ small {
   .actions {
     grid-area: 4/1;
     display: grid;
-    grid-template-columns: 1.3fr 1fr;
+    grid-template-columns: 1.3fr 1fr 1fr;
     gap: 7px;
     background: none;
     border: 0;
@@ -1915,7 +1930,7 @@ small {
   }
   .opponents,
   .center,
-  .status,
+  .turnbox,
   .hand {
     grid-column: 1;
   }
@@ -2010,6 +2025,16 @@ small {
   .actions small,
   .status small {
     font-size: 10px;
+  }
+  /* No height to spare: the play button sits beside the status. */
+  .turnbox {
+    flex-direction: row;
+  }
+  .turnbox .put {
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 14px;
+    font-size: 12px;
   }
   .status {
     font-size: 12px;

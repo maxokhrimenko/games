@@ -501,6 +501,8 @@ export function Board({
           </span>
         )}
       </div>
+      {/* The turn: the status, and right under it the play button, within reach of the hand. */}
+      <div className="turnbox">
       <div className={"status" + (mine ? " mine" : "")} role="status">
         {v.phase === "playing" && <Status v={v} auto={auto} />}
         {v.phase !== "playing" && v.result && (
@@ -527,18 +529,24 @@ export function Board({
           </small>
         )}
       </div>
+      {me && (
+        // Always laid out for a seated player, so the table does not shift when the turn passes.
+        <Button
+          tone="gold"
+          className="put"
+          style={{ visibility: mine && v.phase === "playing" && !v.choice ? undefined : "hidden" }}
+          disabled={!play || !group}
+          onClick={() => {
+            if (group) send({ t: "act", a: "play", cards: group });
+          }}
+        >
+          Положить{group && group.length > 1 ? " " + group.length : ""}
+        </Button>
+      )}
+      </div>
       {me ? (
         <>
           <div className="actions panel">
-            <Button
-              tone="gold"
-              disabled={!play || !group}
-              onClick={() => {
-                if (group) send({ t: "act", a: "play", cards: group });
-              }}
-            >
-              Положить
-            </Button>
             <Button
               tone="mint"
               disabled={
