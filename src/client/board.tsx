@@ -118,7 +118,7 @@ function Status({ v, auto }: { v: View; auto: boolean }) {
     "Выбери…"
   ) : v.opening ? (
     <>
-      На столе <Mini c={v.opening} /> — докинь такие же или «Пас»
+      Докинь такие же <Mini c={v.opening} /> или «Пас»
     </>
   ) : !top ? (
     "Начни любой картой"
@@ -534,7 +534,7 @@ export function Board({
         <Button
           tone="gold"
           className="put"
-          style={{ visibility: mine && v.phase === "playing" && !v.choice ? undefined : "hidden" }}
+          style={{ visibility: v.phase === "playing" ? undefined : "hidden" }}
           disabled={!play || !group}
           onClick={() => {
             if (group) send({ t: "act", a: "play", cards: group });
